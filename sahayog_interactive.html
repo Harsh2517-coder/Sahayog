@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sahayog — Intelligent Waste Management Framework</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060810;
+  --surface: #0c0f1a;
+  --surface2: #111526;
+  --border: #1e2340;
+  --border2: #2a3060;
+  --text: #e8eaf6;
+  --muted: #6b7280;
+  --dim: #9ca3af;
+
+  --purple: #a78bfa;
+  --purple-dim: #7c3aed;
+  --purple-glow: rgba(167,139,250,0.15);
+
+  --blue: #60a5fa;
+  --blue-dim: #1d4ed8;
+  --blue-glow: rgba(96,165,250,0.15);
+
+  --green: #34d399;
+  --green-dim: #059669;
+  --green-glow: rgba(52,211,153,0.15);
+
+  --orange: #fb923c;
+  --orange-dim: #c2410c;
+  --orange-glow: rgba(251,146,60,0.15);
+
+  --red: #f87171;
+  --red-dim: #b91c1c;
+  --red-glow: rgba(248,113,113,0.15);
+
+  --cyan: #22d3ee;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.4;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--purple-dim); }
+
+/* ══════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════ */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  background: rgba(6,8,16,0.85);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  height: 60px;
+  gap: 0;
+}
+
+.nav-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 32px;
+  flex-shrink: 0;
+}
+.nav-logo .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--purple);
+  box-shadow: 0 0 10px var(--purple);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { opacity:1; transform:scale(1); }
+  50% { opacity:0.5; transform:scale(0.7); }
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: all 0.2s;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: 'DM Sans', sans-serif;
+}
+.nav-tab .tab-icon { font-size: 14px; }
+.nav-tab:hover { color: var(--text); background: var(--surface); }
+.nav-tab.active { color: var(--text); background: var(--surface2); border-color: var(--border2); }
+.nav-tab .tab-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.nav-tab.active .tab-dot { opacity: 1; }
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 16px;
+  flex-shrink: 0;
+}
+.btn-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.btn-icon:hover { color: var(--text); border-color: var(--border2); }
+
+/* ══════════════════════════════════════════════
+   PAGES
+══════════════════════════════════════════════ */
+.page {
+  display: none;
+  min-height: 100vh;
+  padding: 80px 28px 60px;
+  animation: fadeSlideIn 0.4s ease;
+}
+.page.active { display: block; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── PAGE HEADER ── */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 36px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.page-title-group { flex: 1; }
+.page-eyebrow {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.page-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.page-subtitle {
+  font-size: 14px;
+  color: var(--dim);
+  max-width: 560px;
+  line-height: 1.6;
+}
+.page-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  border: 1px solid;
+}
+
+/* ══════════════════════════════════════════════
+   PAGE 0: OVERVIEW / LANDING
+══════════════════════════════════════════════ */
+.overview-hero {
+  text-align: center;
+  padding: 60px 20px 48px;
+  position: relative;
+}
+.overview-hero::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse at center, rgba(167,139,250,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--purple);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.0;
+  margin-bottom: 16px;
+}
+.hero-title .accent { color: var(--purple); }
+.hero-subtitle {
+  font-size: 16px;
+  color: var(--dim);
+  max-width: 540px;
+  margin: 0 auto 40px;
+  line-height: 1.7;
+}
+
+.agent-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.agent-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+}
+.agent-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  transition: opacity 0.3s;
+  opacity: 0.6;
+}
+.agent-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border2);
+}
+.agent-card:hover::before { opacity: 1; }
+.agent-card.agent-route::before { background: var(--blue); }
+.agent-card.agent-audit::before { background: var(--green); }
+.agent-card.agent-market::before { background: var(--orange); }
+.agent-card.agent-ledger::before { background: var(--red); }
+.agent-card.agent-master::before { background: var(--purple); }
+
+.agent-card:hover.agent-route { box-shadow: 0 20px 40px rgba(96,165,250,0.08); }
+.agent-card:hover.agent-audit { box-shadow: 0 20px 40px rgba(52,211,153,0.08); }
+.agent-card:hover.agent-market { box-shadow: 0 20px 40px rgba(251,146,60,0.08); }
+.agent-card:hover.agent-ledger { box-shadow: 0 20px 40px rgba(248,113,113,0.08); }
+.agent-card:hover.agent-master { box-shadow: 0 20px 40px rgba(167,139,250,0.08); }
+
+.agent-card-icon {
+  font-size: 28px;
+  margin-bottom: 12px;
+  display: block;
+}
+.agent-card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.agent-card-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.agent-card-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--dim);
+}
+.agent-card-arrow {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  background: var(--surface2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+.agent-card:hover .agent-card-arrow { transform: translate(2px, -2px); }
+
+/* System stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+}
+.stat-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.stat-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ══════════════════════════════════════════════
+   FLOWCHART ENGINE
+══════════════════════════════════════════════ */
+.flow-canvas {
+  position: relative;
+  overflow-x: auto;
+}
+
+.flow-wrapper {
+  position: relative;
+  min-width: 900px;
+  padding: 20px 0;
+}
+
+/* Swimlane container */
+.swimlane-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.swimlane {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  border-radius: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+.swimlane:first-child { border-radius: 16px 16px 0 0; }
+.swimlane:last-child { border-radius: 0 0 16px 16px; border-bottom: none; }
+
+.lane-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 8px;
+  border-right: 1px solid;
+  text-align: center;
+  gap: 8px;
+  position: sticky;
+  left: 0;
+  z-index: 10;
+}
+.lane-header-icon { font-size: 22px; }
+.lane-header-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  writing-mode: vertical-lr;
+  transform: rotate(180deg);
+}
+.lane-header-sub {
+  font-size: 8px;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+}
+
+.lane-body {
+  padding: 20px 24px;
+}
+
+/* Lane colour variants */
+.lane-purple .lane-header { background: rgba(167,139,250,0.06); border-color: var(--purple); color: var(--purple); }
+.lane-purple { background: rgba(167,139,250,0.02); }
+.lane-blue .lane-header { background: rgba(96,165,250,0.06); border-color: var(--blue); color: var(--blue); }
+.lane-blue { background: rgba(96,165,250,0.02); }
+.lane-green .lane-header { background: rgba(52,211,153,0.06); border-color: var(--green); color: var(--green); }
+.lane-green { background: rgba(52,211,153,0.02); }
+.lane-orange .lane-header { background: rgba(251,146,60,0.06); border-color: var(--orange); color: var(--orange); }
+.lane-orange { background: rgba(251,146,60,0.02); }
+.lane-red .lane-header { background: rgba(248,113,113,0.06); border-color: var(--red); color: var(--red); }
+.lane-red { background: rgba(248,113,113,0.02); }
+
+/* ── FLOW NODES ── */
+.flow-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.flow-chain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.flow-parallel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.node {
+  position: relative;
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: all 0.25s;
+  user-select: none;
+}
+.node:hover { filter: brightness(1.15); transform: scale(1.03); z-index: 5; }
+.node:active { transform: scale(0.98); }
+
+.node-num {
+  position: absolute;
+  top: -8px; left: -8px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  font-size: 8px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid;
+  z-index: 2;
+}
+
+/* Process rect */
+.n-proc {
+  border-radius: 8px;
+  border: 1.5px solid;
+  padding: 10px 14px;
+  min-width: 140px;
+  max-width: 220px;
+  font-weight: 500;
+}
+/* I/O parallelogram */
+.n-io {
+  border-radius: 6px;
+  border: 1.5px solid;
+  padding: 10px 14px;
+  min-width: 140px;
+  max-width: 220px;
+  position: relative;
+  font-style: italic;
+}
+/* Decision diamond (using clip-path on a wrapper) */
+.n-dec-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.n-dec {
+  width: 140px; height: 56px;
+  clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  padding: 4px 28px;
+  transition: filter 0.25s;
+}
+.n-dec-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 140px;
+  font-size: 9px;
+  padding: 0 4px;
+  font-family: 'Space Mono', monospace;
+}
+/* Database */
+.n-db {
+  border-radius: 8px;
+  border: 1.5px solid;
+  padding: 12px 16px 10px;
+  min-width: 130px;
+  font-size: 10px;
+  position: relative;
+  text-align: center;
+}
+.n-db::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: -1px; right: -1px;
+  height: 14px;
+  border-radius: 8px 8px 0 0;
+  border: 1.5px solid;
+  border-color: inherit;
+}
+.n-db-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  margin-top: 6px;
+}
+/* Start/End */
+.n-startend {
+  border-radius: 100px;
+  border: 1.5px solid;
+  padding: 8px 18px;
+  font-weight: 700;
+  font-size: 11px;
+  min-width: 120px;
+  text-align: center;
+}
+
+/* Arrow connector */
+.arrow-down {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.arrow-line {
+  width: 1.5px;
+  height: 20px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.arrow-label {
+  font-size: 8.5px;
+  font-family: 'Space Mono', monospace;
+  color: var(--muted);
+  text-align: center;
+  max-width: 130px;
+  line-height: 1.3;
+}
+
+/* Colour bindings */
+.c-purple { border-color: var(--purple) !important; color: var(--purple); background: rgba(167,139,250,0.06); }
+.c-purple.n-dec { background: rgba(167,139,250,0.15); }
+.c-purple .node-num { border-color: var(--purple); color: var(--purple); }
+.c-purple.arrow-down { color: var(--purple); }
+
+.c-blue { border-color: var(--blue) !important; color: var(--blue); background: rgba(96,165,250,0.06); }
+.c-blue.n-dec { background: rgba(96,165,250,0.15); }
+.c-blue .node-num { border-color: var(--blue); color: var(--blue); }
+.c-blue.arrow-down { color: var(--blue); }
+
+.c-green { border-color: var(--green) !important; color: var(--green); background: rgba(52,211,153,0.06); }
+.c-green.n-dec { background: rgba(52,211,153,0.15); }
+.c-green .node-num { border-color: var(--green); color: var(--green); }
+.c-green.arrow-down { color: var(--green); }
+
+.c-orange { border-color: var(--orange) !important; color: var(--orange); background: rgba(251,146,60,0.06); }
+.c-orange.n-dec { background: rgba(251,146,60,0.15); }
+.c-orange .node-num { border-color: var(--orange); color: var(--orange); }
+.c-orange.arrow-down { color: var(--orange); }
+
+.c-red { border-color: var(--red) !important; color: var(--red); background: rgba(248,113,113,0.06); }
+.c-red.n-dec { background: rgba(248,113,113,0.15); }
+.c-red .node-num { border-color: var(--red); color: var(--red); }
+.c-red.arrow-down { color: var(--red); }
+
+/* ── SUBFLOW SECTIONS ── */
+.subflow-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 5px;
+  display: inline-block;
+  margin-bottom: 12px;
+  margin-top: 4px;
+}
+.subflow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.subflow-box {
+  background: rgba(255,255,255,0.015);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+/* ── NODE TOOLTIP / MODAL ── */
+.node-tooltip {
+  position: fixed;
+  z-index: 5000;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 16px 20px;
+  max-width: 360px;
+  font-size: 12px;
+  line-height: 1.6;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: all 0.2s;
+}
+.node-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.tooltip-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.tooltip-body {
+  color: var(--dim);
+  font-size: 11px;
+}
+
+/* ── LEGEND ── */
+.legend-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.legend-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+.legend-section-title {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+  font-family: 'Space Mono', monospace;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.legend-swatch {
+  width: 28px; height: 16px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px;
+}
+
+/* ── CROSS-AGENT INTEGRATIONS ── */
+.integration-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+.integration-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.integration-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+}
+.int-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.int-agents {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+}
+.int-arrow-icon { font-size: 14px; color: var(--muted); }
+.int-type {
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border: 1px dashed var(--border2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+.int-desc {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.6;
+}
+.int-endpoint {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  color: var(--cyan);
+  background: rgba(34,211,238,0.07);
+  padding: 3px 8px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 8px;
+}
+
+/* ── SEARCH / FILTER BAR ── */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  flex: 1;
+  min-width: 200px;
+}
+.search-box input {
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  width: 100%;
+}
+.search-box input::placeholder { color: var(--muted); }
+.search-icon { color: var(--muted); font-size: 14px; }
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11.5px;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+.filter-chip:hover { color: var(--text); border-color: var(--border2); }
+.filter-chip.active { color: var(--text); border-color: var(--purple); background: var(--purple-glow); }
+
+/* ── NODE MODAL (click detail) ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+.modal-box {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 32px;
+  max-width: 520px;
+  width: calc(100% - 48px);
+  max-height: 80vh;
+  overflow-y: auto;
+  transform: scale(0.95) translateY(20px);
+  transition: transform 0.3s;
+  position: relative;
+}
+.modal-overlay.open .modal-box {
+  transform: scale(1) translateY(0);
+}
+.modal-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+.modal-close:hover { color: var(--text); }
+.modal-eyebrow {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.modal-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.modal-body {
+  font-size: 13px;
+  color: var(--dim);
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+.modal-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-detail-row {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.modal-detail-key {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  min-width: 80px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+.modal-detail-val {
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* ── PROGRESS BAR (flow steps indicator) ── */
+.steps-progress {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.steps-progress::-webkit-scrollbar { display: none; }
+.step-pip {
+  width: 28px; height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.step-pip.done { background: var(--purple); }
+.step-pip:hover { transform: scaleY(2); }
+
+/* ── TABS within page ── */
+.page-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.page-tab {
+  padding: 10px 20px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+  font-family: 'DM Sans', sans-serif;
+}
+.page-tab:hover { color: var(--text); }
+.page-tab.active { color: var(--text); border-bottom-color: var(--purple); }
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ── TECH STACK PILLS ── */
+.tech-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.tech-pill {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--cyan);
+}
+
+/* ── ANIMATE ── */
+.node.highlight-pulse {
+  animation: nodePulse 0.6s ease;
+}
+@keyframes nodePulse {
+  0% { box-shadow: 0 0 0 0 rgba(167,139,250,0.5); }
+  50% { box-shadow: 0 0 0 10px rgba(167,139,250,0); }
+  100% { box-shadow: 0 0 0 0 rgba(167,139,250,0); }
+}
+
+.fade-in {
+  animation: fadeSlideIn 0.5s ease both;
+}
+
+/* Staggered children */
+.stagger > * { animation: fadeSlideIn 0.4s ease both; }
+.stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.stagger > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger > *:nth-child(4) { animation-delay: 0.2s; }
+.stagger > *:nth-child(5) { animation-delay: 0.25s; }
+.stagger > *:nth-child(6) { animation-delay: 0.3s; }
+
+/* ── MISC UTILITIES ── */
+.mt-4 { margin-top: 16px; }
+.mt-6 { margin-top: 24px; }
+.flex { display: flex; }
+.gap-10 { gap: 10px; }
+.items-start { align-items: flex-start; }
+.flex-wrap { flex-wrap: wrap; }
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+.mono { font-family: 'Space Mono', monospace; }
+.bold { font-weight: 700; }
+
+.glow-text-blue { color: var(--blue); text-shadow: 0 0 20px rgba(96,165,250,0.4); }
+.glow-text-green { color: var(--green); text-shadow: 0 0 20px rgba(52,211,153,0.4); }
+.glow-text-orange { color: var(--orange); text-shadow: 0 0 20px rgba(251,146,60,0.4); }
+.glow-text-red { color: var(--red); text-shadow: 0 0 20px rgba(248,113,113,0.4); }
+.glow-text-purple { color: var(--purple); text-shadow: 0 0 20px rgba(167,139,250,0.4); }
+
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+.node-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 12px;
+}
+.node-list-item:hover { border-color: var(--border2); background: var(--surface2); }
+.node-list-num {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 28px;
+  color: var(--muted);
+}
+.node-list-name { font-weight: 500; color: var(--text); margin-bottom: 2px; }
+.node-list-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+/* ── Highlight searched nodes ── */
+.node.search-match {
+  box-shadow: 0 0 0 2px var(--purple);
+}
+.node.search-dim {
+  opacity: 0.25;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════ TOOLTIP ═══════════ -->
+<div class="node-tooltip" id="nodeTooltip">
+  <div class="tooltip-title" id="ttTitle"></div>
+  <div class="tooltip-body" id="ttBody"></div>
+</div>
+
+<!-- ═══════════ MODAL ═══════════ -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-eyebrow" id="mEyebrow"></div>
+    <div class="modal-title" id="mTitle"></div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-details" id="mDetails"></div>
+  </div>
+</div>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav>
+  <div class="nav-logo">
+    <div class="dot"></div>
+    Sahayog
+  </div>
+  <div class="nav-tabs" id="navTabs">
+    <button class="nav-tab active" data-page="overview" onclick="showPage('overview',this)">
+      <span class="tab-icon">🌐</span> Overview
+      <div class="tab-dot" style="background:var(--purple)"></div>
+    </button>
+    <button class="nav-tab" data-page="master" onclick="showPage('master',this)">
+      <span class="tab-icon">🔮</span> Master Layer
+      <div class="tab-dot" style="background:var(--purple)"></div>
+    </button>
+    <button class="nav-tab" data-page="route" onclick="showPage('route',this)">
+      <span class="tab-icon">🗺️</span> Route Optimization
+      <div class="tab-dot" style="background:var(--blue)"></div>
+    </button>
+    <button class="nav-tab" data-page="audit" onclick="showPage('audit',this)">
+      <span class="tab-icon">🔬</span> Waste Auditing
+      <div class="tab-dot" style="background:var(--green)"></div>
+    </button>
+    <button class="nav-tab" data-page="market" onclick="showPage('market',this)">
+      <span class="tab-icon">🛒</span> Marketplace
+      <div class="tab-dot" style="background:var(--orange)"></div>
+    </button>
+    <button class="nav-tab" data-page="ledger" onclick="showPage('ledger',this)">
+      <span class="tab-icon">💰</span> Financial Ledger
+      <div class="tab-dot" style="background:var(--red)"></div>
+    </button>
+    <button class="nav-tab" data-page="integration" onclick="showPage('integration',this)">
+      <span class="tab-icon">⚡</span> Integrations
+      <div class="tab-dot" style="background:var(--cyan)"></div>
+    </button>
+    <button class="nav-tab" data-page="legend" onclick="showPage('legend',this)">
+      <span class="tab-icon">📖</span> Legend & Docs
+      <div class="tab-dot" style="background:var(--muted)"></div>
+    </button>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-icon" title="Search" onclick="showPage('overview',document.querySelector('[data-page=overview]')); setTimeout(()=>document.getElementById('globalSearch').focus(),300)">🔍</button>
+    <button class="btn-icon" title="Toggle zoom" onclick="toggleZoom()">⊞</button>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     PAGE: OVERVIEW
+══════════════════════════════════════ -->
+<div class="page active" id="page-overview">
+  <div class="overview-hero">
+    <div class="hero-label">Multi-Agent System · Agentic Framework</div>
+    <div class="hero-title">
+      <span class="accent">Sahayog</span><br/>Intelligent Waste Management
+    </div>
+    <p class="hero-subtitle">A four-agent autonomous framework for smart city waste logistics — covering route optimization, AI-powered auditing, real-time marketplace, and financial analytics.</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row stagger">
+    <div class="stat-box"><div class="stat-value glow-text-purple">4</div><div class="stat-label">Autonomous Agents</div></div>
+    <div class="stat-box"><div class="stat-value glow-text-blue">9</div><div class="stat-label">Route Flow Steps</div></div>
+    <div class="stat-box"><div class="stat-value glow-text-green">10</div><div class="stat-label">Waste Categories</div></div>
+    <div class="stat-box"><div class="stat-value glow-text-orange">6</div><div class="stat-label">Marketplace Subflows</div></div>
+    <div class="stat-box"><div class="stat-value glow-text-red">6</div><div class="stat-label">Ledger Subflows</div></div>
+    <div class="stat-box"><div class="stat-value" style="color:var(--cyan)">4</div><div class="stat-label">Cross-Agent Links</div></div>
+  </div>
+
+  <!-- Search -->
+  <div class="filter-bar" style="margin-bottom:24px;">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="globalSearch" placeholder="Search steps, technologies, endpoints…" oninput="globalSearchFn(this.value)">
+    </div>
+    <button class="filter-chip active" onclick="filterAgent('all',this)">All</button>
+    <button class="filter-chip" onclick="filterAgent('route',this)" style="color:var(--blue);">🗺️ Route</button>
+    <button class="filter-chip" onclick="filterAgent('audit',this)" style="color:var(--green);">🔬 Audit</button>
+    <button class="filter-chip" onclick="filterAgent('market',this)" style="color:var(--orange);">🛒 Market</button>
+    <button class="filter-chip" onclick="filterAgent('ledger',this)" style="color:var(--red);">💰 Ledger</button>
+  </div>
+
+  <!-- Agent cards -->
+  <div class="agent-cards stagger" id="agentCards">
+    <div class="agent-card agent-master" onclick="showPage('master',document.querySelector('[data-page=master]'))">
+      <span class="agent-card-icon">🔮</span>
+      <div class="agent-card-title" style="color:var(--purple)">Master Layer</div>
+      <div class="agent-card-desc">Central dispatch via Werkzeug DispatcherMiddleware on port 8000. Master Telegram Bot with inline keyboards, health checks, and deep-linking across all service bots.</div>
+      <div class="agent-card-meta">
+        <span class="tag">Flask</span><span class="tag">python-telegram-bot</span><span class="tag">Port 8000</span>
+      </div>
+      <div class="agent-card-arrow">→</div>
+    </div>
+    <div class="agent-card agent-route" onclick="showPage('route',document.querySelector('[data-page=route]'))">
+      <span class="agent-card-icon">🗺️</span>
+      <div class="agent-card-title" style="color:var(--blue)">Agent 1 — Route Optimization</div>
+      <div class="agent-card-desc">Django service using Google OR-Tools VRP solver with distance/time matrices from geopy. Computes optimal waste collection routes with capacity and time-window constraints.</div>
+      <div class="agent-card-meta">
+        <span class="tag">Django</span><span class="tag">OR-Tools</span><span class="tag">geopy</span><span class="tag">Port 8001</span>
+      </div>
+      <div class="agent-card-arrow">→</div>
+    </div>
+    <div class="agent-card agent-audit" onclick="showPage('audit',document.querySelector('[data-page=audit]'))">
+      <span class="agent-card-icon">🔬</span>
+      <div class="agent-card-title" style="color:var(--green)">Agent 2 — Waste Auditing</div>
+      <div class="agent-card-desc">Flask + OpenCV + PIL pipeline for AI-powered waste image analysis. Classifies waste into 10 categories using colour, texture and shape scoring with confidence metrics.</div>
+      <div class="agent-card-meta">
+        <span class="tag">Flask</span><span class="tag">OpenCV</span><span class="tag">PIL</span><span class="tag">Port 5000</span>
+      </div>
+      <div class="agent-card-arrow">→</div>
+    </div>
+    <div class="agent-card agent-market" onclick="showPage('market',document.querySelector('[data-page=market]'))">
+      <span class="agent-card-icon">🛒</span>
+      <div class="agent-card-title" style="color:var(--orange)">Agent 3 — Marketplace</div>
+      <div class="agent-card-desc">Django REST + Celery + WebSockets for live auctions. AI bid suggestions, real-time broadcasts, periodic market analytics, and automated auction lifecycle management.</div>
+      <div class="agent-card-meta">
+        <span class="tag">Django REST</span><span class="tag">Celery</span><span class="tag">Redis</span><span class="tag">WebSockets</span>
+      </div>
+      <div class="agent-card-arrow">→</div>
+    </div>
+    <div class="agent-card agent-ledger" onclick="showPage('ledger',document.querySelector('[data-page=ledger]'))">
+      <span class="agent-card-icon">💰</span>
+      <div class="agent-card-title" style="color:var(--red)">Agent 4 — Financial Ledger</div>
+      <div class="agent-card-desc">FastAPI + SQLAlchemy for NWV (Net Waste Value) accounting. Tracks transactions, revenue, costs. Generates PDF reports with ReportLab and moving-average NWV forecasting.</div>
+      <div class="agent-card-meta">
+        <span class="tag">FastAPI</span><span class="tag">SQLAlchemy</span><span class="tag">ReportLab</span><span class="tag">ASGI</span>
+      </div>
+      <div class="agent-card-arrow">→</div>
+    </div>
+    <div class="agent-card" style="border-color:rgba(34,211,238,0.3);" onclick="showPage('integration',document.querySelector('[data-page=integration]'))">
+      <span class="agent-card-icon">⚡</span>
+      <div class="agent-card-title" style="color:var(--cyan)">Cross-Agent Integrations</div>
+      <div class="agent-card-desc">Live price feeds from Marketplace to Ledger, quality multipliers from Auditing to NWV calculations, and unified routing through the Master Server.</div>
+      <div class="agent-card-meta">
+        <span class="tag">HTTP API</span><span class="tag">Dashed flows</span><span class="tag">4 links</span>
+      </div>
+      <div class="agent-card-arrow">→</div>
+    </div>
+  </div>
+
+  <!-- System architecture note -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-top:8px;">
+    <div class="legend-title">Architecture at a Glance</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:12px;color:var(--dim);line-height:1.7;">
+      <div>
+        <div style="color:var(--text);font-weight:600;margin-bottom:6px;">Entry Points</div>
+        <div>• Web Portal via Werkzeug DispatcherMiddleware</div>
+        <div>• Telegram via python-telegram-bot</div>
+        <div style="color:var(--text);font-weight:600;margin:12px 0 6px;">Data Stores</div>
+        <div>• SQLite (per agent) — transactions, routes, listings</div>
+        <div>• Redis — Celery broker + WebSocket channel layer</div>
+        <div>• File system — uploaded images (static/uploads/)</div>
+      </div>
+      <div>
+        <div style="color:var(--text);font-weight:600;margin-bottom:6px;">Key Algorithms</div>
+        <div>• VRP solving with Google OR-Tools PATH_CHEAPEST_ARC</div>
+        <div>• Computer vision: Canny edges, HSV histograms, contours</div>
+        <div>• NWV = Revenue(recyclables) − Cost(disposal)</div>
+        <div>• Moving-average time-series forecasting</div>
+        <div style="color:var(--text);font-weight:600;margin:12px 0 6px;">Communication</div>
+        <div>• HTTP REST between agents</div>
+        <div>• WebSockets for real-time auction updates</div>
+        <div>• Celery Beat for scheduled background tasks</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: MASTER LAYER
+══════════════════════════════════════ -->
+<div class="page" id="page-master">
+  <div class="page-header">
+    <div class="page-title-group">
+      <div class="page-eyebrow">Level 0 · System Architecture</div>
+      <div class="page-title glow-text-purple">Master Layer</div>
+      <div class="page-subtitle">Central orchestration via Werkzeug DispatcherMiddleware (Port 8000) and Master Telegram Bot. All user requests enter here before being dispatched to the four agent services.</div>
+    </div>
+    <div class="page-badge" style="border-color:var(--purple);color:var(--purple);background:var(--purple-glow);">🔮 PURPLE LANE</div>
+  </div>
+
+  <div class="tech-stack">
+    <span class="tech-pill">Werkzeug DispatcherMiddleware</span>
+    <span class="tech-pill">Flask (Landing)</span>
+    <span class="tech-pill">python-telegram-bot</span>
+    <span class="tech-pill">Port 8000</span>
+    <span class="tech-pill">URL Prefix Routing</span>
+    <span class="tech-pill">Inline Keyboards</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="page-tabs">
+    <div class="page-tab active" onclick="switchTab(this,'master-web')">🌐 Web Dispatch</div>
+    <div class="page-tab" onclick="switchTab(this,'master-bot')">💬 Telegram Bot</div>
+  </div>
+
+  <div class="tab-pane active" id="master-web">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+      <div>
+        <div class="subflow-title" style="background:var(--purple-glow);color:var(--purple);">Web Entry Flow</div>
+        <div class="flow-chain">
+          <div class="node n-startend c-purple" data-info="web-entry" onclick="openModal(this)">
+            <div class="node-num" style="border-color:var(--purple);color:var(--purple);">▶</div>
+            🌐 User accesses Web Portal<br/><span style="font-size:9px;opacity:0.7;">Opens browser → any route</span>
+          </div>
+          <div class="arrow-down c-purple"><div class="arrow-line"></div>▼</div>
+          <div class="node n-proc c-purple" data-info="werkzeug" onclick="openModal(this)">
+            <div class="node-num" style="border-color:var(--purple);color:var(--purple);">①</div>
+            Werkzeug DispatcherMiddleware<br/>Port 8000<br/><span style="font-size:9px;opacity:0.7;">Single entry point for all web traffic</span>
+          </div>
+          <div class="arrow-down c-purple"><div class="arrow-line"></div>▼<div class="arrow-label">Inspect URL prefix</div></div>
+          <div class="node n-dec-wrap" onclick="openModal(this)" data-info="url-routing">
+            <div class="n-dec c-purple" style="width:160px;height:64px;">Which URL<br/>prefix?</div>
+          </div>
+        </div>
+      </div>
+      <!-- Route outcomes -->
+      <div>
+        <div class="subflow-title" style="background:var(--purple-glow);color:var(--purple);">URL Prefix Dispatch Table</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="node-list-item" onclick="showPage('route',document.querySelector('[data-page=route]'))">
+            <div class="node-list-num">/route</div>
+            <div><div class="node-list-name" style="color:var(--blue);">→ Agent 1: Route Optimization (Django :8001)</div><div class="node-list-desc">GPS coords, VRP solving, OR-Tools</div></div>
+          </div>
+          <div class="node-list-item" onclick="showPage('audit',document.querySelector('[data-page=audit]'))">
+            <div class="node-list-num">/auditing</div>
+            <div><div class="node-list-name" style="color:var(--green);">→ Agent 2: Waste Auditing (Flask :5000)</div><div class="node-list-desc">Image upload, OpenCV analysis</div></div>
+          </div>
+          <div class="node-list-item" onclick="showPage('market',document.querySelector('[data-page=market]'))">
+            <div class="node-list-num">/marketplace</div>
+            <div><div class="node-list-name" style="color:var(--orange);">→ Agent 3: Marketplace (Django subprocess proxy)</div><div class="node-list-desc">Auctions, bids, Celery tasks</div></div>
+          </div>
+          <div class="node-list-item" onclick="showPage('ledger',document.querySelector('[data-page=ledger]'))">
+            <div class="node-list-num">/ledger</div>
+            <div><div class="node-list-name" style="color:var(--red);">→ Agent 4: Financial Ledger (FastAPI ASGI adapter)</div><div class="node-list-desc">NWV reports, PDF generation</div></div>
+          </div>
+          <div class="node-list-item">
+            <div class="node-list-num">/</div>
+            <div><div class="node-list-name">→ Landing Page (Flask app)</div><div class="node-list-desc">Feature preview cards, navigation to agents</div></div>
+          </div>
+          <div class="node-list-item">
+            <div class="node-list-num">/api /media</div>
+            <div><div class="node-list-name" style="color:var(--cyan);">→ Marketplace proxy pass-through</div><div class="node-list-desc">Direct API and media file pass-through</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="master-bot">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+      <div>
+        <div class="subflow-title" style="background:var(--purple-glow);color:var(--purple);">Telegram Entry Flow</div>
+        <div class="flow-chain">
+          <div class="node n-startend c-purple">
+            <div class="node-num" style="border-color:var(--purple);color:var(--purple);">▶</div>
+            💬 User opens Telegram Chat
+          </div>
+          <div class="arrow-down c-purple"><div class="arrow-line"></div>▼</div>
+          <div class="node n-proc c-purple" onclick="openModal(this)" data-info="tg-master">
+            <div class="node-num" style="border-color:var(--purple);color:var(--purple);">②</div>
+            Master Telegram Bot<br/>(python-telegram-bot)<br/><span style="font-size:9px;opacity:0.7;">CommandHandler + InlineKeyboard</span>
+          </div>
+          <div class="arrow-down c-purple"><div class="arrow-line"></div>▼<div class="arrow-label">Command/Button received</div></div>
+          <div class="node n-dec-wrap">
+            <div class="n-dec c-purple" style="width:160px;height:64px;">Which<br/>command?</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="subflow-title" style="background:var(--purple-glow);color:var(--purple);">Bot Command Handlers</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="node-list-item">
+            <div class="node-list-num mono">/start</div>
+            <div><div class="node-list-name">Show Inline Keyboard</div><div class="node-list-desc">4 service buttons: Route Bot, Audit Bot, Marketplace Bot, Ledger Bot</div></div>
+          </div>
+          <div class="node-list-item">
+            <div class="node-list-num mono">/help</div>
+            <div><div class="node-list-name">List All Commands</div><div class="node-list-desc">Aggregates commands from all 4 service bots into one formatted message</div></div>
+          </div>
+          <div class="node-list-item">
+            <div class="node-list-num mono">/status</div>
+            <div><div class="node-list-name">Health Check All Services</div><div class="node-list-desc">Pings health endpoints of each agent → shows ✅/❌ status per service</div></div>
+          </div>
+          <div class="node-list-item">
+            <div class="node-list-num mono">Button</div>
+            <div><div class="node-list-name">Deep-link to Service Bot</div><div class="node-list-desc">Sends Telegram deep-link URL → user opens appropriate service bot directly</div></div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="subflow-title" style="background:var(--purple-glow);color:var(--purple);margin-top:0;">Service Bot → Backend Connections</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="node-list-item"><div class="node-list-num" style="color:var(--blue);">🗺️</div><div><div class="node-list-name">Route Bot → POST /route/api/optimize</div><div class="node-list-desc">Sends /optimize command → calls Django :8001</div></div></div>
+          <div class="node-list-item"><div class="node-list-num" style="color:var(--green);">🔬</div><div><div class="node-list-name">Audit Bot → POST /auditing/api/analyze</div><div class="node-list-desc">Sends image → calls Flask :5000</div></div></div>
+          <div class="node-list-item"><div class="node-list-num" style="color:var(--orange);">🛒</div><div><div class="node-list-name">Marketplace Bot → REST /marketplace/api/*</div><div class="node-list-desc">Bid, list, query → calls Django marketplace</div></div></div>
+          <div class="node-list-item"><div class="node-list-num" style="color:var(--red);">💰</div><div><div class="node-list-name">Ledger Bot → GET /ledger/report/*</div><div class="node-list-desc">Reports, analytics → calls FastAPI</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: ROUTE OPTIMIZATION
+══════════════════════════════════════ -->
+<div class="page" id="page-route">
+  <div class="page-header">
+    <div class="page-title-group">
+      <div class="page-eyebrow">Agent 1 · Port 8001</div>
+      <div class="page-title glow-text-blue">Route Optimization Service</div>
+      <div class="page-subtitle">Django service using Google OR-Tools VRP solver. Computes optimal waste collection routes from GPS coordinates using N×N distance and time matrices with capacity and time-window constraints.</div>
+    </div>
+    <div class="page-badge" style="border-color:var(--blue);color:var(--blue);background:var(--blue-glow);">🗺️ BLUE LANE</div>
+  </div>
+  <div class="tech-stack">
+    <span class="tech-pill">Django</span><span class="tech-pill">Google OR-Tools</span><span class="tech-pill">geopy</span><span class="tech-pill">SQLite ORM</span><span class="tech-pill">VRP Solver</span><span class="tech-pill">PATH_CHEAPEST_ARC</span><span class="tech-pill">GUIDED_LOCAL_SEARCH</span>
+  </div>
+  <div class="divider"></div>
+
+  <div class="swimlane-layout">
+    <div class="swimlane lane-blue">
+      <div class="lane-header">
+        <div class="lane-header-icon">🗺️</div>
+        <div class="lane-header-label">Route Agent</div>
+        <div class="lane-header-sub">Django :8001</div>
+      </div>
+      <div class="lane-body">
+        <div class="flow-chain" style="align-items:flex-start;">
+          <!-- 1.1 -->
+          <div class="flow-row">
+            <div class="node n-io c-blue" onclick="openModal(this)"
+              data-eyebrow="Step 1.1 · Input" data-title="Receive Input" data-body="Web form POST or Telegram /optimize command. User provides: GPS coordinates (lat/lng) for N collection points, vehicle details (type, capacity in litres, fuel efficiency in km/l), and selects a depot location from the available options."
+              data-d1="Trigger" data-v1="Web POST or Telegram /optimize"
+              data-d2="Payload" data-v2="locations[], vehicle_id, depot_index"
+              data-d3="Handler" data-v3="Django view / Bot CommandHandler">
+              <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.1</div>
+              Receive Input<br/>
+              <span style="font-size:9px;opacity:0.7;">Web POST / Telegram /optimize<br/>GPS coords, vehicle, depot</span>
+            </div>
+          </div>
+          <div class="arrow-down c-blue"><div class="arrow-line"></div>▼<div class="arrow-label">Raw input data</div></div>
+
+          <!-- 1.2 -->
+          <div class="flow-row">
+            <div class="node n-proc c-blue" onclick="openModal(this)"
+              data-eyebrow="Step 1.2 · Validation" data-title="Validate Input" data-body="Django ORM queries the Location and Vehicle models from SQLite. Checks all provided location IDs exist in the database and the vehicle record is present and has valid specs."
+              data-d1="Models" data-v1="Location, Vehicle (Django ORM)"
+              data-d2="DB" data-v2="SQLite — locations, vehicles tables"
+              data-d3="On fail" data-v3="Return HTTP 400 with error details">
+              <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.2</div>
+              Validate Input<br/>
+              <span style="font-size:9px;opacity:0.7;">Django ORM → Location & Vehicle models</span>
+            </div>
+            <div style="align-self:center;margin:0 6px;">
+              <div class="n-dec-wrap">
+                <div class="n-dec c-blue" style="width:120px;height:48px;font-size:9px;">All records<br/>exist?</div>
+                <div class="n-dec-labels" style="width:120px;"><span style="color:var(--red)">No→Error</span><span style="color:var(--green)">Yes↓</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="arrow-down c-blue"><div class="arrow-line"></div>▼</div>
+
+          <!-- 1.3 + 1.4 parallel -->
+          <div class="flow-parallel">
+            <div class="flow-chain">
+              <div class="node n-proc c-blue" onclick="openModal(this)"
+                data-eyebrow="Step 1.3 · Geometry" data-title="Calculate Distance Matrix" data-body="RouteOptimizer.calculate_distance_matrix() iterates over all N×N pairs of locations. For each pair it calls geopy.distance.geodesic(lat1, lng1, lat2, lng2) to get the great-circle distance in metres. The result is an N×N symmetric matrix."
+                data-d1="Method" data-v1="geopy.distance.geodesic()"
+                data-d2="Output" data-v2="N×N matrix, distances in metres"
+                data-d3="Complexity" data-v3="O(N²) geodesic calls">
+                <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.3</div>
+                Calculate Distance Matrix<br/>
+                <span style="font-size:9px;opacity:0.7;">geopy.geodesic for every pair<br/>→ N×N matrix (metres)</span>
+              </div>
+            </div>
+            <div style="align-self:center;color:var(--muted);font-size:11px;">+</div>
+            <div class="flow-chain">
+              <div class="node n-proc c-blue" onclick="openModal(this)"
+                data-eyebrow="Step 1.4 · Time" data-title="Calculate Time Matrix" data-body="RouteOptimizer.calculate_time_matrix() converts each distance in the matrix to travel time in minutes using: time = (distance_m / 1000) / avg_speed_kmh × 60. Default average speed is 30 km/h. Result is an N×N time matrix in minutes."
+                data-d1="Formula" data-v1="(dist_m/1000) / 30 × 60"
+                data-d2="Default speed" data-v2="30 km/h"
+                data-d3="Output" data-v3="N×N time matrix (minutes)">
+                <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.4</div>
+                Calculate Time Matrix<br/>
+                <span style="font-size:9px;opacity:0.7;">time = (dist/1000)/30×60<br/>→ N×N matrix (minutes)</span>
+              </div>
+            </div>
+          </div>
+          <div class="arrow-down c-blue"><div class="arrow-line"></div>▼<div class="arrow-label">Both matrices ready</div></div>
+
+          <!-- 1.5 -->
+          <div class="node n-proc c-blue" style="max-width:500px;" onclick="openModal(this)"
+            data-eyebrow="Step 1.5 · OR-Tools" data-title="Setup OR-Tools Routing Model" data-body="Initializes the VRP model: RoutingIndexManager(num_locations, num_vehicles, depot_index) creates the index map. RoutingModel(manager) creates the solver. Registers distance_callback (returns matrix[from][to]) as arc cost evaluator. Registers demand_callback (returns estimated waste volume per location). Adds capacity dimension constraint. Optionally adds time-window constraints per location. Configures: first_solution_strategy=PATH_CHEAPEST_ARC, metaheuristic=GUIDED_LOCAL_SEARCH, time_limit=solve_seconds."
+            data-d1="Solver" data-v1="Google OR-Tools CP-SAT / Routing"
+            data-d2="Strategy" data-v2="PATH_CHEAPEST_ARC"
+            data-d3="Metaheuristic" data-v3="GUIDED_LOCAL_SEARCH"
+            data-d4="Constraints" data-v4="Capacity dimension + time windows">
+            <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.5</div>
+            Setup OR-Tools Routing Model<br/>
+            <span style="font-size:9px;opacity:0.7;display:block;margin-top:4px;">RoutingIndexManager → RoutingModel → register callbacks → capacity dim → time windows → PATH_CHEAPEST_ARC + GUIDED_LOCAL_SEARCH</span>
+          </div>
+          <div class="arrow-down c-blue"><div class="arrow-line"></div>▼</div>
+
+          <!-- 1.6 -->
+          <div class="flow-row" style="align-items:center;gap:12px;">
+            <div class="node n-proc c-blue" onclick="openModal(this)"
+              data-eyebrow="Step 1.6 · Solve" data-title="Run Solver" data-body="Calls routing.SolveWithParameters(search_parameters). The OR-Tools solver runs the VRP algorithm with the configured first solution strategy and local search metaheuristic within the time limit."
+              data-d1="Call" data-v1="routing.SolveWithParameters(search_parameters)"
+              data-d2="Time limit" data-v2="solve_seconds (configurable)"
+              data-d3="Algorithm" data-v3="Vehicle Routing Problem (VRP)">
+              <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.6</div>
+              Run OR-Tools Solver<br/>
+              <span style="font-size:9px;opacity:0.7;">routing.SolveWithParameters()</span>
+            </div>
+            <div class="n-dec-wrap">
+              <div class="n-dec c-blue" style="width:120px;height:48px;font-size:9px;">Solution<br/>found?</div>
+              <div class="n-dec-labels" style="width:120px;"><span style="color:var(--red)">No→"No feasible route"</span><span style="color:var(--green)">Yes↓</span></div>
+            </div>
+          </div>
+          <div class="arrow-down c-blue"><div class="arrow-line"></div>▼<div class="arrow-label">Valid solution object</div></div>
+
+          <!-- 1.7 -->
+          <div class="node n-proc c-blue" style="max-width:500px;" onclick="openModal(this)"
+            data-eyebrow="Step 1.7 · Processing" data-title="Process Solution" data-body="_process_solution() extracts the ordered visit sequence from the solution object. Calculates: total_distance_km (sum of leg distances ÷ 1000), total_duration_min (sum of leg times), estimated_fuel (total_distance ÷ vehicle.fuel_efficiency). Computes optimization_score (0–100) as weighted sum: distance efficiency 40%, route balance 20%, time efficiency 20%, capacity utilisation 20%."
+            data-d1="Method" data-v1="_process_solution()"
+            data-d2="Score formula" data-v2="40% dist + 20% balance + 20% time + 20% capacity"
+            data-d3="Fuel calc" data-v3="total_km / vehicle.fuel_efficiency_kmpl">
+            <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.7</div>
+            Process Solution — _process_solution()<br/>
+            <span style="font-size:9px;opacity:0.7;">visit sequence · total_distance_km · duration_min · est_fuel · optimization_score(0–100)</span>
+          </div>
+          <div class="arrow-down c-blue"><div class="arrow-line"></div>▼<div class="arrow-label">Processed route data</div></div>
+
+          <!-- 1.8 -->
+          <div class="node n-proc c-blue" onclick="openModal(this)"
+            data-eyebrow="Step 1.8 · Persistence" data-title="Save to Database" data-body="Creates database records: OptimizedRoute (master record), RouteLocation records (one per stop, with visit_order, estimated_arrival_time, estimated_departure_time), and RouteOptimizationSession (stores algorithm name, parameters as JSON, execution_time_ms, and optimization_score for analytics)."
+            data-d1="Models saved" data-v1="OptimizedRoute, RouteLocation, RouteOptimizationSession"
+            data-d2="RouteLocation fields" data-v2="visit_order, est_arrival, est_departure"
+            data-d3="Session fields" data-v3="algorithm, params_json, exec_time, score">
+            <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.8</div>
+            Save to Database<br/>
+            <span style="font-size:9px;opacity:0.7;">OptimizedRoute + RouteLocations + Session record</span>
+          </div>
+          <div class="arrow-down c-blue"><div class="arrow-line"></div>▼</div>
+
+          <!-- 1.9 -->
+          <div class="node n-io c-blue" onclick="openModal(this)"
+            data-eyebrow="Step 1.9 · Output" data-title="Return Response" data-body="Returns JSON with: route details (visit sequence, leg distances, leg times), map visualisation data for the web UI (GeoJSON coordinates), total_distance_km, total_duration_min, estimated_fuel, optimization_score. For Telegram: formatted text message with route summary."
+            data-d1="Web response" data-v1="JSON + map GeoJSON for visualisation"
+            data-d2="Telegram response" data-v2="Formatted text with route summary"
+            data-d3="Score range" data-v3="0–100 optimisation score">
+            <div class="node-num" style="border-color:var(--blue);color:var(--blue);">1.9</div>
+            <span>Return Response<br/><span style="font-size:9px;opacity:0.7;">JSON: route + map data | Telegram: formatted text</span></span>
+          </div>
+        </div>
+
+        <!-- DB -->
+        <div class="mt-4" style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="node n-db c-blue" style="font-size:9px;">
+            <div class="n-db-title">SQLite Database</div>
+            📋 locations<br/>🚛 vehicles<br/>🛣️ optimized_routes<br/>📍 route_locations<br/>📊 route_optimization_sessions<br/>🔔 notifications
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: WASTE AUDITING
+══════════════════════════════════════ -->
+<div class="page" id="page-audit">
+  <div class="page-header">
+    <div class="page-title-group">
+      <div class="page-eyebrow">Agent 2 · Port 5000</div>
+      <div class="page-title glow-text-green">Waste Auditing Service</div>
+      <div class="page-subtitle">Flask + OpenCV + PIL computer vision pipeline. Classifies uploaded waste images into 10 categories using parallel colour, texture, and shape analysis with weighted score fusion.</div>
+    </div>
+    <div class="page-badge" style="border-color:var(--green);color:var(--green);background:var(--green-glow);">🔬 GREEN LANE</div>
+  </div>
+  <div class="tech-stack">
+    <span class="tech-pill">Flask</span><span class="tech-pill">OpenCV (cv2)</span><span class="tech-pill">PIL/Pillow</span><span class="tech-pill">Canny Edge Detection</span><span class="tech-pill">HSV Colour Space</span><span class="tech-pill">Contour Analysis</span><span class="tech-pill">10 Waste Categories</span>
+  </div>
+  <div class="divider"></div>
+
+  <div class="swimlane-layout">
+    <div class="swimlane lane-green">
+      <div class="lane-header">
+        <div class="lane-header-icon">🔬</div>
+        <div class="lane-header-label">Audit Agent</div>
+        <div class="lane-header-sub">Flask :5000</div>
+      </div>
+      <div class="lane-body">
+        <div class="flow-chain" style="align-items:flex-start;">
+          <div class="node n-io c-green" onclick="openModal(this)"
+            data-eyebrow="Step 2.1 · Input" data-title="Receive Image" data-body="Accepts image upload via Flask route POST /audit or API endpoint POST /api/analyze. Telegram bot accepts /audit command with attached photo. Supported formats: PNG, JPG, JPEG, GIF."
+            data-d1="Routes" data-v1="POST /audit · POST /api/analyze"
+            data-d2="Telegram" data-v2="/audit command + photo attachment"
+            data-d3="Formats" data-v3="PNG, JPG, JPEG, GIF">
+            <div class="node-num" style="border-color:var(--green);color:var(--green);">2.1</div>
+            <span>Receive Image<br/><span style="font-size:9px;opacity:0.7;">POST /audit or /api/analyze<br/>PNG/JPG/JPEG/GIF</span></span>
+          </div>
+          <div class="arrow-down c-green"><div class="arrow-line"></div>▼</div>
+
+          <div class="flow-row" style="align-items:center;gap:12px;">
+            <div class="node n-proc c-green" onclick="openModal(this)"
+              data-eyebrow="Step 2.2 · Validation" data-title="Validate File" data-body="allowed_file() function checks the file extension against the ALLOWED_EXTENSIONS set: {'png','jpg','jpeg','gif'}. If invalid, immediately returns a JSON error response with status 400."
+              data-d1="Function" data-v1="allowed_file(filename)"
+              data-d2="Allowed" data-v2="png, jpg, jpeg, gif"
+              data-d3="On fail" data-v3="Return 400: Invalid file type">
+              <div class="node-num" style="border-color:var(--green);color:var(--green);">2.2</div>
+              Validate File<br/>
+              <span style="font-size:9px;opacity:0.7;">allowed_file() extension check</span>
+            </div>
+            <div class="n-dec-wrap">
+              <div class="n-dec c-green" style="width:110px;height:44px;font-size:9px;">Valid<br/>extension?</div>
+              <div class="n-dec-labels" style="width:110px;"><span style="color:var(--red)">No→400</span><span style="color:var(--green)">Yes↓</span></div>
+            </div>
+          </div>
+          <div class="arrow-down c-green"><div class="arrow-line"></div>▼</div>
+
+          <div class="node n-proc c-green" onclick="openModal(this)"
+            data-eyebrow="Step 2.3 · Pre-processing" data-title="Open & Pre-process Image" data-body="PIL.Image.open() loads the file. Checks format compatibility. Converts to RGB colour mode (handles RGBA, L, etc.). Resizes to standard dimensions for consistent downstream analysis. Saves processed image to static/uploads/ directory with a secure filename."
+            data-d1="Library" data-v1="PIL.Image (Pillow)"
+            data-d2="Colour" data-v2="Convert to RGB (handles RGBA/L/P modes)"
+            data-d3="Storage" data-v3="static/uploads/ with secure filename">
+            <div class="node-num" style="border-color:var(--green);color:var(--green);">2.3</div>
+            Open & Pre-process Image<br/>
+            <span style="font-size:9px;opacity:0.7;">PIL.Image.open → RGB → resize → save to static/uploads/</span>
+          </div>
+          <div class="arrow-down c-green"><div class="arrow-line"></div>▼<div class="arrow-label">Normalised RGB image</div></div>
+
+          <!-- Parallel analysis -->
+          <div style="background:rgba(52,211,153,0.04);border:1px solid rgba(52,211,153,0.15);border-radius:12px;padding:14px;margin:4px 0;">
+            <div style="font-size:10px;color:var(--green);font-family:'Space Mono',monospace;margin-bottom:12px;letter-spacing:1px;">PARALLEL COMPUTER VISION ANALYSIS</div>
+            <div class="flow-parallel" style="align-items:flex-start;">
+              <!-- Colour -->
+              <div class="flow-chain">
+                <div class="node n-proc c-green" style="min-width:140px;max-width:160px;" onclick="openModal(this)"
+                  data-eyebrow="Step 2.4 · CV" data-title="Colour Analysis" data-body="_analyze_colors(): Loads image with cv2.imread. Converts BGR to HSV colour space (cv2.cvtColor). Calculates colour histogram across all hue segments. Identifies dominant colour categories: brown, green, white, grey, metallic, dark, bright. Returns a list of dominant colour labels ranked by pixel frequency."
+                  data-d1="Function" data-v1="_analyze_colors()"
+                  data-d2="Space" data-v2="BGR → HSV conversion"
+                  data-d3="Output" data-v3="List of dominant colour labels"
+                  data-d4="Categories" data-v4="brown, green, white, grey, metallic, dark, bright">
+                  <div class="node-num" style="border-color:var(--green);color:var(--green);">2.4</div>
+                  Colour Analysis<br/>
+                  <span style="font-size:9px;opacity:0.7;">BGR→HSV histogram<br/>dominant colours</span>
+                </div>
+                <div class="arrow-down c-green"><div class="arrow-line"></div>▼</div>
+                <div style="font-size:9px;color:var(--muted);text-align:center;max-width:150px;">→ colour labels</div>
+              </div>
+              <!-- Texture -->
+              <div class="flow-chain">
+                <div class="node n-proc c-green" style="min-width:140px;max-width:160px;" onclick="openModal(this)"
+                  data-eyebrow="Step 2.5 · CV" data-title="Texture Analysis" data-body="_analyze_texture(): Converts image to grayscale. Computes texture descriptors: smoothness (low variance), roughness (high variance), granularity (frequency analysis). Analyses surface patterns indicating: paper (smooth/fibrous), plastic (smooth/glossy), metal (smooth/reflective), organic (rough/irregular). Returns texture classification labels."
+                  data-d1="Function" data-v1="_analyze_texture()"
+                  data-d2="Descriptors" data-v2="smoothness, roughness, granularity"
+                  data-d3="Output" data-v3="Texture classification labels"
+                  data-d4="Patterns" data-v4="paper, plastic, metal, organic surfaces">
+                  <div class="node-num" style="border-color:var(--green);color:var(--green);">2.5</div>
+                  Texture Analysis<br/>
+                  <span style="font-size:9px;opacity:0.7;">grayscale variance<br/>smooth/rough/granular</span>
+                </div>
+                <div class="arrow-down c-green"><div class="arrow-line"></div>▼</div>
+                <div style="font-size:9px;color:var(--muted);text-align:center;max-width:150px;">→ texture labels</div>
+              </div>
+              <!-- Shape -->
+              <div class="flow-chain">
+                <div class="node n-proc c-green" style="min-width:140px;max-width:160px;" onclick="openModal(this)"
+                  data-eyebrow="Step 2.6 · CV" data-title="Shape Analysis" data-body="_analyze_shapes(): Applies Canny edge detection on the grayscale image. Finds contours using cv2.findContours(). For each significant contour calculates: Circularity = 4π×area/perimeter², Rectangularity = area/bounding_rect_area, Irregularity metric. Classifies shapes as: circular, rectangular, irregular, elongated, complex. Returns shape classification labels."
+                  data-d1="Function" data-v1="_analyze_shapes()"
+                  data-d2="Edge detect" data-v2="Canny algorithm"
+                  data-d3="Circularity" data-v3="4π×area / perimeter²"
+                  data-d4="Shape types" data-v4="circular, rectangular, irregular, elongated, complex">
+                  <div class="node-num" style="border-color:var(--green);color:var(--green);">2.6</div>
+                  Shape Analysis<br/>
+                  <span style="font-size:9px;opacity:0.7;">Canny → contours<br/>circularity/rectangularity</span>
+                </div>
+                <div class="arrow-down c-green"><div class="arrow-line"></div>▼</div>
+                <div style="font-size:9px;color:var(--muted);text-align:center;max-width:150px;">→ shape labels</div>
+              </div>
+              <!-- Filename -->
+              <div class="flow-chain">
+                <div class="node n-proc c-green" style="min-width:140px;max-width:160px;" onclick="openModal(this)"
+                  data-eyebrow="Step 2.7 · Hint" data-title="Filename Hint Extraction" data-body="_get_filename_hint(): Parses the original uploaded filename for waste-type keywords (e.g., 'plastic', 'paper', 'organic', 'metal', 'glass'). If a keyword is found, it provides a bonus score boost to that category during classification. Returns the hint category or None."
+                  data-d1="Function" data-v1="_get_filename_hint()"
+                  data-d2="Keywords" data-v2="plastic, paper, organic, metal, glass…"
+                  data-d3="Output" data-v3="hint_category or None"
+                  data-d4="Effect" data-v4="Adds filename_bonus to score">
+                  <div class="node-num" style="border-color:var(--green);color:var(--green);">2.7</div>
+                  Filename Hint<br/>
+                  <span style="font-size:9px;opacity:0.7;">_get_filename_hint()<br/>keyword parse</span>
+                </div>
+                <div class="arrow-down c-green"><div class="arrow-line"></div>▼</div>
+                <div style="font-size:9px;color:var(--muted);text-align:center;max-width:150px;">→ hint / None</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="arrow-down c-green"><div class="arrow-line"></div>▼<div class="arrow-label">Merge all signals</div></div>
+
+          <div class="node n-proc c-green" style="max-width:560px;" onclick="openModal(this)"
+            data-eyebrow="Step 2.8 · Classification" data-title="Score-Based Classification" data-body="_classify_waste(): For each of the 10 waste categories (ORGANIC, PLASTIC, PAPER, METAL, E-WASTE, GLASS, HAZARDOUS, MEDICAL, CONSTRUCTION, TEXTILE): calculates colour_match_score via _match_colors(), texture_match_score via _match_texture(), shape_match_score via _match_shape(). Computes total_score = (colour×w₁) + (texture×w₂) + (shape×w₃) + filename_bonus. The category with the highest total_score becomes primary_type. Confidence (0–100) is based on the score margin over second-best. Composition percentages are computed for all 10 categories."
+            data-d1="Function" data-v1="_classify_waste()"
+            data-d2="Categories" data-v2="ORGANIC, PLASTIC, PAPER, METAL, E-WASTE, GLASS, HAZARDOUS, MEDICAL, CONSTRUCTION, TEXTILE"
+            data-d3="Score formula" data-v3="(colour×w₁) + (texture×w₂) + (shape×w₃) + filename_bonus"
+            data-d4="Confidence" data-v4="Score margin over 2nd-best category">
+            <div class="node-num" style="border-color:var(--green);color:var(--green);">2.8</div>
+            Score-Based Classification — _classify_waste()<br/>
+            <span style="font-size:9px;opacity:0.7;display:block;margin-top:4px;">10 categories × [colour_score×w + texture_score×w + shape_score×w + filename_bonus] → MAX = primary_type + confidence(0–100) + composition%</span>
+          </div>
+          <div class="arrow-down c-green"><div class="arrow-line"></div>▼<div class="arrow-label">primary_type + confidence</div></div>
+
+          <div class="node n-proc c-green" onclick="openModal(this)"
+            data-eyebrow="Step 2.9 · Report" data-title="Generate Detailed Report" data-body="_get_detailed_analysis(): Based on the classified waste_type, returns a structured report with: disposal recommendations (where/how to dispose), environmental impact notes (CO₂ equivalent, landfill risk), recycling suggestions (where it can go), contamination risk level (Low/Medium/High/Critical), and handling precautions (protective gear, storage)."
+            data-d1="Function" data-v1="_get_detailed_analysis()"
+            data-d2="Fields" data-v2="disposal_recommendations, env_impact, recycling_suggestions, contamination_risk, precautions"
+            data-d3="Risk levels" data-v3="Low / Medium / High / Critical">
+            <div class="node-num" style="border-color:var(--green);color:var(--green);">2.9</div>
+            Generate Detailed Report<br/>
+            <span style="font-size:9px;opacity:0.7;">disposal recs · env impact · recycling · contamination risk</span>
+          </div>
+          <div class="arrow-down c-green"><div class="arrow-line"></div>▼</div>
+
+          <div class="node n-io c-green" onclick="openModal(this)"
+            data-eyebrow="Step 2.10 · Output" data-title="Return Response" data-body="Returns full analysis result. Web UI: JSON response + redirect to results page with visual breakdown. Telegram: Formatted message with emoji indicators (🟤 Organic, ♻️ Recyclable, ⚠️ Hazardous, etc.), confidence percentage, and key recommendations."
+            data-d1="Web" data-v1="JSON + redirect to results page"
+            data-d2="Telegram" data-v2="Formatted message with emoji indicators"
+            data-d3="JSON fields" data-v3="waste_type, confidence, composition{}, recommendations">
+            <div class="node-num" style="border-color:var(--green);color:var(--green);">2.10</div>
+            <span>Return Response<br/><span style="font-size:9px;opacity:0.7;">waste_type · confidence · composition · recommendations</span></span>
+          </div>
+        </div>
+
+        <div class="mt-4" style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="node n-db c-green" style="font-size:9px;">
+            <div class="n-db-title">File System</div>
+            📁 static/uploads/<br/>(processed images)
+          </div>
+          <div class="node n-db c-green" style="font-size:9px;">
+            <div class="n-db-title">Flask Session</div>
+            🔑 Temporary result<br/>storage per request
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: MARKETPLACE
+══════════════════════════════════════ -->
+<div class="page" id="page-market">
+  <div class="page-header">
+    <div class="page-title-group">
+      <div class="page-eyebrow">Agent 3 · Subprocess Proxy</div>
+      <div class="page-title glow-text-orange">Sahayog Marketplace</div>
+      <div class="page-subtitle">Django REST + Celery + WebSockets for a live waste commodity marketplace. AI-powered bid suggestions, real-time auction broadcasts, automated auction lifecycle management, and periodic market analytics.</div>
+    </div>
+    <div class="page-badge" style="border-color:var(--orange);color:var(--orange);background:var(--orange-glow);">🛒 ORANGE LANE</div>
+  </div>
+  <div class="tech-stack">
+    <span class="tech-pill">Django REST Framework</span><span class="tech-pill">Celery</span><span class="tech-pill">Celery Beat</span><span class="tech-pill">Django Channels</span><span class="tech-pill">WebSockets</span><span class="tech-pill">Redis</span><span class="tech-pill">JWT Auth</span>
+  </div>
+  <div class="divider"></div>
+
+  <div class="page-tabs">
+    <div class="page-tab active" onclick="switchTab(this,'m-auth')">3A: Auth</div>
+    <div class="page-tab" onclick="switchTab(this,'m-listing')">3B: Listing</div>
+    <div class="page-tab" onclick="switchTab(this,'m-bid')">3C: Bidding</div>
+    <div class="page-tab" onclick="switchTab(this,'m-ai')">3D: AI Suggestions</div>
+    <div class="page-tab" onclick="switchTab(this,'m-auction')">3E: Auction Close</div>
+    <div class="page-tab" onclick="switchTab(this,'m-celery')">3F: Celery Beat</div>
+  </div>
+
+  <div class="tab-pane active" id="m-auth">
+    <div class="swimlane-layout"><div class="swimlane lane-orange"><div class="lane-header"><div class="lane-header-icon">🔐</div><div class="lane-header-label">Auth Flow</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-orange" onclick="openModal(this)" data-eyebrow="Step 3A.1" data-title="Registration Request" data-body="POST /api/users/ with JSON body: {username, password, user_type}. user_type must be 'seller' or 'buyer'. This creates both a Django User and a linked UserProfile with bidding strategy preferences." data-d1="Endpoint" data-v1="POST /api/users/" data-d2="Fields" data-v2="username, password, user_type (seller/buyer)"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3A.1</div><span>POST /api/users/<br/><span style="font-size:9px;opacity:0.7;">username, password, user_type</span></span></div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3A.2" data-title="Create User + Profile" data-body="Creates Django User record. Creates linked UserProfile with bidding_strategy field set to one of: Aggressive (always outbid by 10%), Conservative (bid at min_price only), Optimal (use AI suggestion), Snipe (bid in last 30 seconds)." data-d1="Models" data-v1="User + UserProfile" data-d2="bidding_strategy" data-v2="Aggressive / Conservative / Optimal / Snipe"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3A.2</div>Create Django User + UserProfile<br/><span style="font-size:9px;opacity:0.7;">bidding_strategy: Aggressive/Conservative/Optimal/Snipe</span></div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-io c-orange" onclick="openModal(this)" data-eyebrow="Step 3A.3" data-title="JWT Token Auth" data-body="POST /api-token-auth/ with credentials. Returns JWT access token for use in subsequent authenticated API requests via Authorization: Bearer header." data-d1="Endpoint" data-v1="POST /api-token-auth/" data-d2="Returns" data-v2="JWT token" data-d3="Usage" data-v3="Authorization: Bearer <token>"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3A.3</div><span>POST /api-token-auth/ → JWT Token</span></div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="m-listing">
+    <div class="swimlane-layout"><div class="swimlane lane-orange"><div class="lane-header"><div class="lane-header-icon">📦</div><div class="lane-header-label">Listing</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-orange" onclick="openModal(this)" data-eyebrow="Step 3B.1" data-title="Create Listing Request" data-body="Seller POSTs to /api/listings/ with: commodity_id (reference to commodity type), quantity_kg, quality_score (0–100), min_price (floor bid), image (multipart upload), auction_end_time (ISO datetime)." data-d1="Endpoint" data-v1="POST /api/listings/" data-d2="Fields" data-v2="commodity_id, quantity_kg, quality_score, min_price, image, auction_end_time"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3B.1</div><span>POST /api/listings/<br/><span style="font-size:9px;opacity:0.7;">commodity, qty, quality, min_price, image, end_time</span></span></div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3B.2" data-title="ListingCreateView.perform_create()" data-body="Saves SupplyListing with status=DRAFT. Triggers two Celery tasks asynchronously: analyze_listing_quality(listing_id) to score image quality, and start_auction(listing_id) which transitions status to LIVE when ready." data-d1="View" data-v1="ListingCreateView.perform_create()" data-d2="Celery tasks" data-v2="analyze_listing_quality + start_auction" data-d3="Initial status" data-v3="DRAFT → LIVE (after Celery)"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3B.2</div>ListingCreateView.perform_create()<br/><span style="font-size:9px;opacity:0.7;">Save DRAFT → Celery: analyze quality + start_auction</span></div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3B.3" data-title="WebSocket Broadcast" data-body="Django Channels broadcasts a message to all connected WebSocket clients in the 'listings' group, notifying them of the new live listing with full listing details so buyer UIs update in real-time." data-d1="Protocol" data-v1="Django Channels (WebSockets)" data-d2="Channel group" data-v2="listings (all connected buyers)" data-d3="Payload" data-v3="New listing details JSON"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3B.3</div>WebSocket broadcast via Django Channels<br/><span style="font-size:9px;opacity:0.7;">→ Notify all buyers: new listing live</span></div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="m-bid">
+    <div class="swimlane-layout"><div class="swimlane lane-orange"><div class="lane-header"><div class="lane-header-icon">💸</div><div class="lane-header-label">Bidding</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-orange" onclick="openModal(this)" data-eyebrow="Step 3C.1" data-title="Place Bid Request" data-body="Buyer POSTs to /api/bids/ with: listing_id, amount (bid value), is_ai_optimized flag (true if using AI suggested bid). Requires JWT auth." data-d1="Endpoint" data-v1="POST /api/bids/" data-d2="Fields" data-v2="listing_id, amount, is_ai_optimized"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3C.1</div><span>POST /api/bids/<br/><span style="font-size:9px;opacity:0.7;">listing_id, amount, is_ai_optimized</span></span></div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="flow-row" style="align-items:center;gap:12px;">
+          <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3C.2" data-title="BidCreateView.perform_create()" data-body="Validates: bid amount must be ≥ listing.min_price. If invalid, returns 400 error. If valid, saves Bid record. Triggers Celery task analyze_bid_competitiveness(bid_id). Creates notification for the seller about the new bid." data-d1="View" data-v1="BidCreateView.perform_create()" data-d2="Validation" data-v2="amount ≥ listing.min_price" data-d3="Celery" data-v3="analyze_bid_competitiveness(bid_id)" data-d4="Notification" data-v4="Seller notified of new bid"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3C.2</div>BidCreateView.perform_create()</div>
+          <div class="n-dec-wrap"><div class="n-dec c-orange" style="width:110px;height:44px;font-size:9px;">bid ≥<br/>min_price?</div><div class="n-dec-labels" style="width:110px;"><span style="color:var(--red)">No→400</span><span style="color:var(--green)">Yes↓</span></div></div>
+        </div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3C.3" data-title="Save Bid + Celery + Notify" data-body="Saves Bid record to database. Asynchronously triggers Celery task analyze_bid_competitiveness(bid_id) which calculates how competitive this bid is vs. current market. Creates a Notification record for the seller." data-d1="Saves" data-v1="Bid record in SQLite" data-d2="Celery" data-v2="analyze_bid_competitiveness(bid_id)" data-d3="Notification" data-v3="Seller → new bid on your listing"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3C.3</div>Save Bid + Celery analyze + Notify seller</div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3C.4" data-title="WebSocket Live Bid Feed" data-body="Broadcasts updated bid information to all WebSocket connections viewing this listing. The live bid feed updates in real-time for all participants: sellers see new bids, buyers see competitive positions." data-d1="Channel" data-v1="listing_{listing_id} group" data-d2="Payload" data-v2="New bid amount, bidder, timestamp" data-d3="Recipients" data-v3="All viewers of this listing"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3C.4</div>WebSocket broadcast → Update live bid feed</div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="m-ai">
+    <div class="swimlane-layout"><div class="swimlane lane-orange"><div class="lane-header"><div class="lane-header-icon">🤖</div><div class="lane-header-label">AI Bids</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-orange" onclick="openModal(this)" data-eyebrow="Step 3D.1" data-title="AI Bid Suggestion Request" data-body="GET /api/ai-bid-suggestions/<listing_id>/ — returns AI-calculated bid suggestions for a specific listing. Can be called by buyers at any time during an active auction." data-d1="Endpoint" data-v1="GET /api/ai-bid-suggestions/<listing_id>/" data-d2="Auth" data-v2="JWT required"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3D.1</div><span>GET /api/ai-bid-suggestions/&lt;listing_id&gt;/</span></div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" style="max-width:480px;" onclick="openModal(this)" data-eyebrow="Step 3D.2" data-title="ai_bid_suggestions() View" data-body="Fetches listing details: quality_score, min_price, current highest bid, time remaining. Calculates urgency_factor = time_remaining_seconds / total_auction_duration. Computes AI bid range: base = market_price × quality × quantity. Adjusts by urgency (higher urgency → bid higher), supply/demand ratio, and price volatility. Returns four bid strategies." data-d1="urgency_factor" data-v1="time_remaining_s / total_duration_s" data-d2="Base formula" data-v2="market_price × quality × quantity" data-d3="Adjustments" data-v3="urgency + supply/demand + volatility" data-d4="Strategies" data-v4="conservative, optimal, aggressive, snipe"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3D.2</div>ai_bid_suggestions() view<br/><span style="font-size:9px;opacity:0.7;display:block;margin-top:4px;">urgency_factor → base_price → adjust by urgency/supply/volatility → 4 bid strategies</span></div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-io c-orange" onclick="openModal(this)" data-eyebrow="Step 3D.3" data-title="Return 4 Bid Strategies" data-body="Returns: conservative_bid (safe, low risk), optimal_bid (AI-recommended best value), aggressive_bid (higher chance of winning, higher cost), snipe_bid (last-second bid to minimise cost while winning)." data-d1="conservative_bid" data-v1="Safe bid at current minimum" data-d2="optimal_bid" data-v2="AI recommended best value" data-d3="aggressive_bid" data-v3="Maximise win probability" data-d4="snipe_bid" data-v4="Last-second strategy bid"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3D.3</div><span>Return: conservative · optimal · aggressive · snipe bids</span></div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="m-auction">
+    <div class="swimlane-layout"><div class="swimlane lane-orange"><div class="lane-header"><div class="lane-header-icon">🔨</div><div class="lane-header-label">Close</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3E.1" data-title="Auction Close Trigger" data-body="end_auction(listing_id) Celery task fires automatically when auction_end_time is reached. Scheduled by Celery Beat based on the auction_end_time stored on the SupplyListing record." data-d1="Trigger" data-v1="Celery task at auction_end_time" data-d2="Task" data-v2="end_auction(listing_id)"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3E.1</div>end_auction(listing_id) — fires at auction_end_time</div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="flow-row" style="align-items:center;gap:12px;">
+          <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3E.2" data-title="Query Highest Bid" data-body="Queries all Bid records for this listing, ordered by amount descending. Gets the highest bid. If no bids exist, marks the listing as EXPIRED and sends a notification to the seller." data-d1="Query" data-v1="Bid.objects.filter(listing=id).order_by('-amount').first()" data-d2="No bids" data-v2="Mark listing EXPIRED"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3E.2</div>Query highest bid for listing</div>
+          <div class="n-dec-wrap"><div class="n-dec c-orange" style="width:110px;height:44px;font-size:9px;">Any bids<br/>exist?</div><div class="n-dec-labels" style="width:110px;"><span style="color:var(--red)">No→EXPIRED</span><span style="color:var(--green)">Yes↓</span></div></div>
+        </div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3E.3" data-title="Create Deal Record" data-body="Creates a Deal record linking: the SupplyListing, the winning buyer (highest_bidder), and the final_price (highest_bid_amount). This is the permanent record of the transaction for the financial ledger." data-d1="Model" data-v1="Deal" data-d2="Fields" data-v2="listing, buyer=highest_bidder, final_price=highest_bid_amount" data-d3="Links to" data-v3="Financial Ledger for NWV calculation"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3E.3</div>Create Deal record</div>
+        <div class="arrow-down c-orange"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-orange" onclick="openModal(this)" data-eyebrow="Step 3E.4" data-title="Update Status + Notify" data-body="Updates SupplyListing status to SOLD. Creates Notification records for both the seller (Congratulations, your listing sold!) and the buyer (You won the auction!)." data-d1="Status" data-v1="SupplyListing → SOLD" data-d2="Notifications" data-v2="Seller + Buyer both notified"><div class="node-num" style="border-color:var(--orange);color:var(--orange);">3E.4</div>Update listing → SOLD + Notify seller + buyer</div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="m-celery">
+    <div class="subflow-grid">
+      <div class="subflow-box">
+        <div style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:8px;">⚙️ update_commodity_prices()</div>
+        <div style="font-size:11px;color:var(--dim);line-height:1.6;">Refreshes market prices for all commodity types. Pulls from external price feeds or calculates from recent deals. Updates the marketplace_commodity table so AI bid suggestions use current data.</div>
+      </div>
+      <div class="subflow-box">
+        <div style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:8px;">📊 generate_market_analytics()</div>
+        <div style="font-size:11px;color:var(--dim);line-height:1.6;">For each commodity: calculates avg_price, total_volume, price_trend (up/down/flat), volume_trend, market_sentiment (Bullish/Bearish/Neutral), best_buy_time, optimal_bid_range. Saves as MarketAnalytics records.</div>
+      </div>
+      <div class="subflow-box">
+        <div style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:8px;">🤖 generate_ai_recommendations()</div>
+        <div style="font-size:11px;color:var(--dim);line-height:1.6;">For each active user, scores all live listings using: price competitiveness, quality match, quantity match, urgency. Generates AIRecommendation records with confidence_score and type: BUY / SELL / HOLD / WATCH + human-readable reason.</div>
+      </div>
+      <div class="subflow-box">
+        <div style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:8px;">🔍 scan_for_market_opportunities()</div>
+        <div style="font-size:11px;color:var(--dim);line-height:1.6;">Scans for listings priced significantly below market value. Creates alerts for users who have matching interest profiles. Undervalued threshold is configurable.</div>
+      </div>
+      <div class="subflow-box">
+        <div style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:8px;">⏰ send_auction_ending_alerts()</div>
+        <div style="font-size:11px;color:var(--dim);line-height:1.6;">Queries auctions ending within the next N minutes. Sends notifications to all bidders on those auctions: "⏰ Auction ending in 5 minutes — place your final bid!" Also notifies watchlisted users.</div>
+      </div>
+    </div>
+    <div class="mt-4" style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div class="node n-db c-orange" style="font-size:9px;"><div class="n-db-title">SQLite DB</div>commodity · supplylisting · bid · deal<br/>userprofile · marketanalytics<br/>airecommendation · notification</div>
+      <div class="node n-db c-orange" style="font-size:9px;"><div class="n-db-title">Redis</div>📨 Celery broker<br/>📦 Results backend<br/>🔗 Channels layer</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: FINANCIAL LEDGER
+══════════════════════════════════════ -->
+<div class="page" id="page-ledger">
+  <div class="page-header">
+    <div class="page-title-group">
+      <div class="page-eyebrow">Agent 4 · ASGI-to-WSGI Adapter</div>
+      <div class="page-title glow-text-red">Financial Ledger</div>
+      <div class="page-subtitle">FastAPI + SQLAlchemy for Net Waste Value (NWV) accounting. Records transactions, revenue and costs. Generates comprehensive PDF reports and moving-average NWV forecasting.</div>
+    </div>
+    <div class="page-badge" style="border-color:var(--red);color:var(--red);background:var(--red-glow);">💰 RED LANE</div>
+  </div>
+  <div class="tech-stack">
+    <span class="tech-pill">FastAPI</span><span class="tech-pill">SQLAlchemy</span><span class="tech-pill">ReportLab</span><span class="tech-pill">ASGI-to-WSGI</span><span class="tech-pill">NWV Formula</span><span class="tech-pill">Moving Average Forecast</span>
+  </div>
+  <div class="divider"></div>
+
+  <div class="page-tabs">
+    <div class="page-tab active" onclick="switchTab(this,'l-tx')">4A: Transactions</div>
+    <div class="page-tab" onclick="switchTab(this,'l-rev')">4B: Revenue</div>
+    <div class="page-tab" onclick="switchTab(this,'l-cost')">4C: Costs</div>
+    <div class="page-tab" onclick="switchTab(this,'l-nwv')">4D: NWV Report</div>
+    <div class="page-tab" onclick="switchTab(this,'l-pdf')">4E: PDF Export</div>
+    <div class="page-tab" onclick="switchTab(this,'l-analytics')">4F: Analytics</div>
+  </div>
+
+  <div class="tab-pane active" id="l-tx">
+    <div class="swimlane-layout"><div class="swimlane lane-red"><div class="lane-header"><div class="lane-header-icon">📋</div><div class="lane-header-label">Tx Record</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4A.1" data-title="Record Waste Transaction" data-body="POST /ledger/waste-transactions with: company_id, material_type (e.g. cardboard, PET_plastic), material_category, quantity_kg, quality_score (0–100), grade (A/B/C)." data-d1="Endpoint" data-v1="POST /ledger/waste-transactions" data-d2="Fields" data-v2="company_id, material_type, category, qty_kg, quality_score, grade"><div class="node-num" style="border-color:var(--red);color:var(--red);">4A.1</div><span>POST /ledger/waste-transactions<br/><span style="font-size:9px;opacity:0.7;">company, material, qty, quality, grade</span></span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-red" style="max-width:500px;" onclick="openModal(this)" data-eyebrow="Step 4A.2" data-title="create_waste_transaction()" data-body="Auto-detects waste_category from material_type if not provided (e.g. 'cardboard' → PAPER). Fetches current material price from MaterialPrice table. Calculates estimated_value = quantity_kg × price_per_kg × quality_multiplier × grade_multiplier. Saves WasteTransaction record." data-d1="Auto-detect" data-v1="material_type → waste_category lookup" data-d2="Formula" data-v2="qty × price × quality_mult × grade_mult" data-d3="Multipliers" data-v3="quality: 0.5–1.5; grade A/B/C: 1.2/1.0/0.7"><div class="node-num" style="border-color:var(--red);color:var(--red);">4A.2</div>create_waste_transaction()<br/><span style="font-size:9px;opacity:0.7;">auto-detect category → fetch price → estimated_value = qty×price×quality_mult×grade_mult</span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4A.3" data-title="Return Transaction" data-body="Returns the created WasteTransaction record with estimated_value calculated. This is the base record that RevenueEntry and CostEntry records reference." data-d1="Returns" data-v1="WasteTransaction record + estimated_value" data-d2="Links" data-v2="Referenced by RevenueEntry and CostEntry"><div class="node-num" style="border-color:var(--red);color:var(--red);">4A.3</div><span>Return created transaction + estimated value</span></div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="l-rev">
+    <div class="swimlane-layout"><div class="swimlane lane-red"><div class="lane-header"><div class="lane-header-icon">💚</div><div class="lane-header-label">Revenue</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4B.1" data-title="Record Revenue Entry" data-body="POST /ledger/revenue-entries with: transaction_id (links to WasteTransaction), actual_revenue (actual money received), payment_method, vendor_name (who paid), invoice_number." data-d1="Endpoint" data-v1="POST /ledger/revenue-entries" data-d2="Fields" data-v2="transaction_id, actual_revenue, payment_method, vendor_name, invoice_number"><div class="node-num" style="border-color:var(--red);color:var(--red);">4B.1</div><span>POST /ledger/revenue-entries<br/><span style="font-size:9px;opacity:0.7;">transaction_id, actual_revenue, payment, vendor, invoice</span></span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-red" onclick="openModal(this)" data-eyebrow="Step 4B.2" data-title="Validate & Save Revenue" data-body="Validates that the transaction_id references an existing WasteTransaction. Saves RevenueEntry linked to both the transaction and the company. This becomes the actual revenue side of the NWV calculation." data-d1="Validation" data-v1="transaction_id exists in WasteTransaction" data-d2="Saves" data-v2="RevenueEntry linked to transaction + company"><div class="node-num" style="border-color:var(--red);color:var(--red);">4B.2</div>Validate transaction → Save RevenueEntry</div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="l-cost">
+    <div class="swimlane-layout"><div class="swimlane lane-red"><div class="lane-header"><div class="lane-header-icon">💸</div><div class="lane-header-label">Costs</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4C.1" data-title="Record Cost Entry" data-body="POST /ledger/cost-entries with: transaction_id, actual_cost (total cost), disposal_cost, transportation_cost, processing_cost, municipal_fee (separate for detailed breakdown)." data-d1="Endpoint" data-v1="POST /ledger/cost-entries" data-d2="Fields" data-v2="transaction_id, actual_cost, disposal_cost, transportation_cost, processing_cost, municipal_fee"><div class="node-num" style="border-color:var(--red);color:var(--red);">4C.1</div><span>POST /ledger/cost-entries<br/><span style="font-size:9px;opacity:0.7;">disposal + transport + processing + municipal fees</span></span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-red" onclick="openModal(this)" data-eyebrow="Step 4C.2" data-title="Validate & Save Cost" data-body="Validates that the transaction_id references an existing WasteTransaction. Saves CostEntry linked to both the transaction and the company. Separate cost fields enable detailed cost breakdown analytics." data-d1="Validation" data-v1="transaction_id exists in WasteTransaction" data-d2="Saves" data-v2="CostEntry with all cost fields"><div class="node-num" style="border-color:var(--red);color:var(--red);">4C.2</div>Validate transaction → Save CostEntry</div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="l-nwv">
+    <div class="swimlane-layout"><div class="swimlane lane-red"><div class="lane-header"><div class="lane-header-icon">📊</div><div class="lane-header-label">NWV Report</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4D.1" data-title="Report Request" data-body="GET /ledger/report/<company_id> with query params: start_date and end_date (YYYY-MM-DD). Returns full NWV report for the company over that date range." data-d1="Endpoint" data-v1="GET /ledger/report/<company_id>" data-d2="Params" data-v2="start_date=YYYY-MM-DD, end_date=YYYY-MM-DD"><div class="node-num" style="border-color:var(--red);color:var(--red);">4D.1</div><span>GET /ledger/report/&lt;company_id&gt;?start_date=&amp;end_date=</span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+      </div>
+      <div style="background:rgba(248,113,113,0.04);border:1px solid rgba(248,113,113,0.15);border-radius:12px;padding:14px;margin:4px 0;">
+        <div style="font-size:10px;color:var(--red);font-family:'Space Mono',monospace;margin-bottom:12px;letter-spacing:1px;">WasteValuationModule.generate_report() — 8-STEP PIPELINE</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;" onclick="openModal(this)" data-eyebrow="4D Step A" data-title="fetch_recyclable_materials()" data-body="Queries WasteTransaction for recyclable, organic, and electronic waste categories within the date range. Groups by material_type. Calculates average quality_score and grade for each material group." data-d1="Query" data-v1="WasteTransaction WHERE category IN (recyclable, organic, electronic)" data-d2="Group by" data-v2="material_type" data-d3="Calculates" data-v3="avg quality_score, avg grade per material"><div class="node-num" style="border-color:var(--red);color:var(--red);">A</div>fetch_recyclable_<br/>materials()<br/><span style="font-size:8px;opacity:0.7;">Query recyclable/<br/>organic/electronic</span></div>
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;" onclick="openModal(this)" data-eyebrow="4D Step B" data-title="get_material_prices()" data-body="Queries MaterialPrice table for current prices per kg by material type. Optionally calls Marketplace API at GET /api/commodities/ to fetch live market prices for more accuracy. Falls back to default price table if marketplace API is unavailable." data-d1="Primary" data-v1="MaterialPrice DB table" data-d2="Live prices" data-v2="GET /api/commodities/ (Marketplace API)" data-d3="Fallback" data-v3="Default price constants if no data"><div class="node-num" style="border-color:var(--red);color:var(--red);">B</div>get_material_<br/>prices()<br/><span style="font-size:8px;opacity:0.7;">DB + Marketplace<br/>API fallback</span></div>
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;" onclick="openModal(this)" data-eyebrow="4D Step C" data-title="fetch_non_recyclable_waste()" data-body="Queries WasteTransaction for non_recyclable and hazardous waste categories within the date range. Groups by category. This data feeds the cost calculation." data-d1="Query" data-v1="WasteTransaction WHERE category IN (non_recyclable, hazardous)" data-d2="Group by" data-v2="waste_category"><div class="node-num" style="border-color:var(--red);color:var(--red);">C</div>fetch_non_<br/>recyclable()<br/><span style="font-size:8px;opacity:0.7;">hazardous/<br/>non-recyclable</span></div>
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;" onclick="openModal(this)" data-eyebrow="4D Step D" data-title="get_disposal_costs()" data-body="Queries DisposalCost table for cost_per_kg indexed by waste category and location (since disposal costs vary by municipality). Uses fallback default costs if no specific entry found." data-d1="Table" data-v1="DisposalCost (category, location, cost_per_kg)" data-d2="Fallback" data-v2="Default cost constants if no match"><div class="node-num" style="border-color:var(--red);color:var(--red);">D</div>get_disposal_<br/>costs()<br/><span style="font-size:8px;opacity:0.7;">DisposalCost table<br/>by category+loc</span></div>
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;" onclick="openModal(this)" data-eyebrow="4D Step E" data-title="calculate_revenue()" data-body="For each recyclable material group: revenue = quantity_kg × market_price × quality_multiplier × grade_multiplier. Sums all materials to get total_revenue. Quality multiplier: 0.5–1.5. Grade A/B/C: 1.2/1.0/0.7." data-d1="Formula" data-v1="qty × market_price × quality_mult × grade_mult" data-d2="Quality mult" data-v2="0.5 to 1.5 based on quality_score" data-d3="Grade mult" data-v3="A=1.2, B=1.0, C=0.7"><div class="node-num" style="border-color:var(--red);color:var(--red);">E</div>calculate_<br/>revenue()<br/><span style="font-size:8px;opacity:0.7;">qty×price×quality<br/>×grade = revenue</span></div>
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;" onclick="openModal(this)" data-eyebrow="4D Step F" data-title="calculate_costs()" data-body="For each non-recyclable waste category: cost = quantity_kg × disposal_cost_per_kg. Adds transportation_cost, processing_cost, and municipal_fees. Sums all to get total_cost." data-d1="Disposal" data-v1="qty × disposal_cost_per_kg" data-d2="Additional" data-v2="+ transportation + processing + municipal" data-d3="Result" data-v3="total_cost"><div class="node-num" style="border-color:var(--red);color:var(--red);">F</div>calculate_<br/>costs()<br/><span style="font-size:8px;opacity:0.7;">qty×disposal +<br/>transport+fees</span></div>
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;background:rgba(239,68,68,0.1);border-color:#ef4444;" onclick="openModal(this)" data-eyebrow="4D Step G" data-title="NWV Calculation" data-body="Net Waste Value = total_revenue − total_cost. Positive NWV means the company profits from waste management (recyclable revenue exceeds disposal costs). Negative NWV means they're spending more on disposal than earning from recyclables." data-d1="Formula" data-v1="NWV = total_revenue − total_cost" data-d2="Positive NWV" data-v2="Recyclable revenue > disposal costs" data-d3="Negative NWV" data-v3="Disposal costs exceed recyclable revenue"><div class="node-num" style="border-color:#ef4444;color:#ef4444;">G</div><strong>NWV =<br/>Revenue<br/>− Cost</strong></div>
+          <div class="node n-proc c-red" style="font-size:9px;min-width:unset;" onclick="openModal(this)" data-eyebrow="4D Step H" data-title="generate_recommendations()" data-body="Sorts potential improvements by savings impact. Recommends: increase segregation quality (reduces hazardous fraction), switch material processing, negotiate volume discounts with vendors, optimise collection frequency to reduce transportation costs. Optionally compares with previous period NWV to show % change." data-d1="Recommendations" data-v1="segregation quality, material switching, volume discounts, collection frequency" data-d2="Historical" data-v2="Optional: compare with previous period NWV"><div class="node-num" style="border-color:var(--red);color:var(--red);">H</div>generate_<br/>recommendations()<br/><span style="font-size:8px;opacity:0.7;">sort by savings<br/>potential</span></div>
+        </div>
+      </div>
+      <div class="flow-chain" style="align-items:flex-start;margin-top:12px;">
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4D.3" data-title="Return Comprehensive Report" data-body="Returns full JSON report: NWV value, material-wise revenue breakdown, cost breakdown by category, recommendations list sorted by impact, and optionally historical comparison with % change." data-d1="Returns" data-v1="JSON with NWV, revenue breakdown, cost breakdown, recommendations, historical comparison"><div class="node-num" style="border-color:var(--red);color:var(--red);">4D.3</div><span>Return comprehensive JSON report</span></div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="l-pdf">
+    <div class="swimlane-layout"><div class="swimlane lane-red"><div class="lane-header"><div class="lane-header-icon">📄</div><div class="lane-header-label">PDF Export</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4E.1" data-title="PDF Report Request" data-body="GET /ledger/report/<company_id>/pdf — downloads a full formatted PDF report. Same date range parameters as the JSON report endpoint." data-d1="Endpoint" data-v1="GET /ledger/report/<company_id>/pdf"><div class="node-num" style="border-color:var(--red);color:var(--red);">4E.1</div><span>GET /ledger/report/&lt;company_id&gt;/pdf</span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-red" style="max-width:480px;" onclick="openModal(this)" data-eyebrow="Step 4E.2" data-title="pdf_generator.py (ReportLab)" data-body="Uses ReportLab library to generate a professional PDF. Sections: 1) Company header with name, date range, and Sahayog branding. 2) Material-wise revenue breakdown table (material, quantity, price, quality, grade, revenue). 3) Cost breakdown table (category, quantity, disposal rate, total cost). 4) NWV summary with bar charts. 5) Recommendations section with priority ranking." data-d1="Library" data-v1="ReportLab" data-d2="Sections" data-v2="header, revenue table, cost table, NWV chart, recommendations" data-d3="Charts" data-v3="Bar chart for NWV summary"><div class="node-num" style="border-color:var(--red);color:var(--red);">4E.2</div>pdf_generator.py — ReportLab<br/><span style="font-size:9px;opacity:0.7;">header → revenue table → cost table → NWV chart → recommendations</span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4E.3" data-title="Return PDF File" data-body="Returns the generated PDF as a downloadable file response with Content-Disposition: attachment header. Browser triggers file download automatically." data-d1="Response" data-v1="application/pdf" data-d2="Header" data-v2="Content-Disposition: attachment"><div class="node-num" style="border-color:var(--red);color:var(--red);">4E.3</div><span>Return downloadable PDF file</span></div>
+      </div>
+    </div></div></div>
+  </div>
+
+  <div class="tab-pane" id="l-analytics">
+    <div class="swimlane-layout"><div class="swimlane lane-red"><div class="lane-header"><div class="lane-header-icon">📈</div><div class="lane-header-label">Analytics</div></div><div class="lane-body">
+      <div class="flow-chain" style="align-items:flex-start;">
+        <div class="node n-io c-red" onclick="openModal(this)" data-eyebrow="Step 4F.1" data-title="Analytics Request" data-body="GET /ledger/analytics/<company_id>?days=30 — returns time-series analytics and forecasting for the specified number of days." data-d1="Endpoint" data-v1="GET /ledger/analytics/<company_id>?days=30"><div class="node-num" style="border-color:var(--red);color:var(--red);">4F.1</div><span>GET /ledger/analytics/&lt;company_id&gt;?days=30</span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-proc c-red" style="max-width:520px;" onclick="openModal(this)" data-eyebrow="Step 4F.2" data-title="AnalyticsEngine" data-body="Three components: 1) calculate_trends(): Computes daily NWV values using actual revenue/cost entries when available, falling back to estimated values. Returns time-series array. 2) forecast_nwv(): Applies moving-average method over historical daily NWV data to predict next N days. Saves NWVForecast records to DB. 3) generate_cost_optimizations(): Analyses segregation efficiency savings, volume pricing opportunities, material mix optimisation. Saves CostOptimization records." data-d1="calculate_trends()" data-v1="Daily NWV time-series (actual or estimated)" data-d2="forecast_nwv()" data-v2="Moving-average prediction for next N days → NWVForecast" data-d3="generate_cost_optimizations()" data-v3="Segregation/volume/mix savings → CostOptimization records"><div class="node-num" style="border-color:var(--red);color:var(--red);">4F.2</div>AnalyticsEngine<br/><span style="font-size:9px;opacity:0.7;">calculate_trends() + forecast_nwv() (moving avg) + generate_cost_optimizations()</span></div>
+        <div class="arrow-down c-red"><div class="arrow-line"></div>▼</div>
+        <div class="node n-io c-red"><div class="node-num" style="border-color:var(--red);color:var(--red);">4F.3</div><span>Return analytics JSON + cost optimisation suggestions</span></div>
+      </div>
+      <div class="mt-4">
+        <div class="node n-db c-red" style="font-size:9px;display:inline-block;">
+          <div class="n-db-title">SQLite (waste_ledger.db)</div>
+          companies · collection_points · waste_transactions<br/>revenue_entries · cost_entries · material_prices<br/>disposal_costs · nwv_forecasts · cost_optimizations<br/>segregation_audits · waste_data (legacy)
+        </div>
+      </div>
+    </div></div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: INTEGRATIONS
+══════════════════════════════════════ -->
+<div class="page" id="page-integration">
+  <div class="page-header">
+    <div class="page-title-group">
+      <div class="page-eyebrow">Level 2 · Cross-Agent</div>
+      <div class="page-title" style="color:var(--cyan);">Integration Flows</div>
+      <div class="page-subtitle">Dashed-line connections between agents showing inter-service HTTP calls, data dependencies, and shared infrastructure. These integrations make Sahayog a cohesive system rather than isolated microservices.</div>
+    </div>
+    <div class="page-badge" style="border-color:var(--cyan);color:var(--cyan);background:rgba(34,211,238,0.07);">⚡ CROSS-AGENT</div>
+  </div>
+
+  <div class="integration-cards stagger">
+    <!-- 1 -->
+    <div class="integration-card" style="--ic:var(--orange);">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--orange);"></div>
+      <div class="int-header">
+        <div class="int-agents">
+          <span style="color:var(--orange);">🛒 Marketplace</span>
+          <span class="int-arrow-icon">- - →</span>
+          <span style="color:var(--red);">💰 Ledger</span>
+        </div>
+        <div class="int-type">HTTP API</div>
+      </div>
+      <div class="int-desc">Live commodity prices from Marketplace listings feed into the Ledger's <strong style="color:var(--text);">WasteValuationModule.get_material_prices()</strong>. The Ledger calls the Marketplace API first for real-time prices before falling back to its own MaterialPrice table. This ensures NWV calculations use current market values.</div>
+      <div><div class="int-endpoint">GET /api/commodities/</div></div>
+      <div style="margin-top:12px;font-size:10px;color:var(--muted);">
+        <div>→ Step 4D-B: get_material_prices() calls this endpoint</div>
+        <div>→ Fallback: Local MaterialPrice DB if Marketplace unavailable</div>
+        <div>→ Effect: More accurate NWV from real market prices</div>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="integration-card" style="--ic:var(--green);">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green);"></div>
+      <div class="int-header">
+        <div class="int-agents">
+          <span style="color:var(--green);">🔬 Auditing</span>
+          <span class="int-arrow-icon">- - →</span>
+          <span style="color:var(--red);">💰 Ledger</span>
+        </div>
+        <div class="int-type">Data flow</div>
+      </div>
+      <div class="int-desc">Quality scores and waste classification confidence from Agent 2 influence the <strong style="color:var(--text);">quality_multiplier</strong> used in NWV revenue calculations (Step 4D-E). Higher classification confidence from Agent 2's CV pipeline → more accurate quality_multiplier → more precise revenue estimate.</div>
+      <div><div class="int-endpoint">quality_score → quality_multiplier (0.5–1.5)</div></div>
+      <div style="margin-top:12px;font-size:10px;color:var(--muted);">
+        <div>→ Agent 2 outputs: waste_type, confidence, quality_score</div>
+        <div>→ Ledger Step 4D-E: uses quality_score in revenue formula</div>
+        <div>→ Effect: CV-verified quality → accurate NWV revenue</div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="integration-card" style="--ic:var(--purple);">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--purple);"></div>
+      <div class="int-header">
+        <div class="int-agents">
+          <span style="color:var(--purple);">🔮 Master Server</span>
+          <span class="int-arrow-icon">- - →</span>
+          <span style="color:var(--text);">All Agents</span>
+        </div>
+        <div class="int-type">URL Routing</div>
+      </div>
+      <div class="int-desc">All HTTP requests enter through <strong style="color:var(--text);">Werkzeug DispatcherMiddleware</strong> on Port 8000. The master server routes by URL prefix to the appropriate backend (Django :8001, Flask :5000, Django marketplace, FastAPI ledger). Agents are isolated but co-ordinated through this single entry point.</div>
+      <div><div class="int-endpoint">Port 8000 → /route, /auditing, /marketplace, /ledger</div></div>
+      <div style="margin-top:12px;font-size:10px;color:var(--muted);">
+        <div>→ Single port for all services externally</div>
+        <div>→ Transparent proxy routing by URL prefix</div>
+        <div>→ Landing page at / aggregates all agents</div>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="integration-card" style="--ic:var(--purple);">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--purple);"></div>
+      <div class="int-header">
+        <div class="int-agents">
+          <span style="color:var(--purple);">🔮 Master Bot</span>
+          <span class="int-arrow-icon">- - →</span>
+          <span style="color:var(--text);">4 Service Bots</span>
+        </div>
+        <div class="int-type">Telegram</div>
+      </div>
+      <div class="int-desc">Master Telegram Bot deep-links users to individual <strong style="color:var(--text);">service bots</strong>. Each bot connects to its backend via API. /status pings all 4 health endpoints and reports aggregate status. Users never need to know about individual service addresses.</div>
+      <div><div class="int-endpoint">Route Bot → :8001 | Audit → :5000 | Market → proxy | Ledger → FastAPI</div></div>
+      <div style="margin-top:12px;font-size:10px;color:var(--muted);">
+        <div>→ Master bot: single Telegram contact point</div>
+        <div>→ /status pings all 4 health endpoints</div>
+        <div>→ Deep-link transfers user to appropriate service bot</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- System topology diagram -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;margin-top:24px;">
+    <div class="legend-title">System Topology — Data Flow Summary</div>
+    <div style="font-size:12px;color:var(--dim);line-height:2;font-family:'Space Mono',monospace;">
+      <div>User (Browser)     → Port 8000 (DispatcherMiddleware) → Agent 1/2/3/4</div>
+      <div>User (Telegram)    → Master Bot                       → Service Bot → Agent API</div>
+      <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px;">
+      <span style="color:var(--orange)">Agent 3</span> (Marketplace)  → <span style="color:var(--red)">Agent 4</span> (Ledger) : live prices via /api/commodities/</div>
+      <div><span style="color:var(--green)">Agent 2</span> (Auditing)    → <span style="color:var(--red)">Agent 4</span> (Ledger) : quality_score → quality_multiplier</div>
+      <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px;">
+      Agent 3 → Redis (Celery broker + Channels layer)</div>
+      <div>All Agents         → SQLite (isolated per-agent databases)</div>
+      <div>Agent 2            → File System (static/uploads/)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: LEGEND & DOCS
+══════════════════════════════════════ -->
+<div class="page" id="page-legend">
+  <div class="page-header">
+    <div class="page-title-group">
+      <div class="page-eyebrow">Reference Documentation</div>
+      <div class="page-title">Legend &amp; Symbols</div>
+      <div class="page-subtitle">Complete reference for all flowchart symbols, colour conventions, node types, and architectural patterns used throughout the Sahayog system diagram.</div>
+    </div>
+  </div>
+
+  <div class="legend-panel">
+    <div class="legend-title">Agent Colour Lanes</div>
+    <div class="legend-grid">
+      <div>
+        <div class="legend-section-title">Swimlane Colours</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(167,139,250,0.15);border:1.5px solid var(--purple);border-radius:4px;"></div>Purple — Master Layer (Server + Telegram Bot)</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(96,165,250,0.15);border:1.5px solid var(--blue);border-radius:4px;"></div>Blue — Agent 1: Route Optimization</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(52,211,153,0.15);border:1.5px solid var(--green);border-radius:4px;"></div>Green — Agent 2: Waste Auditing</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(251,146,60,0.15);border:1.5px solid var(--orange);border-radius:4px;"></div>Orange — Agent 3: Marketplace</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(248,113,113,0.15);border:1.5px solid var(--red);border-radius:4px;"></div>Red — Agent 4: Financial Ledger</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:rgba(34,211,238,0.1);border:1.5px solid var(--cyan);border-radius:4px;"></div>Cyan — Cross-agent integration flows</div>
+      </div>
+      <div>
+        <div class="legend-section-title">Node Shapes</div>
+        <div class="legend-item"><div class="legend-swatch" style="border:1.5px solid #aaa;border-radius:4px;"></div>Rectangle — Process / Step / Computation</div>
+        <div class="legend-item"><div class="legend-swatch" style="border:1.5px solid #aaa;transform:rotate(45deg);width:14px;height:14px;border-radius:2px;"></div>Diamond (clip-path) — Decision / Conditional branch</div>
+        <div class="legend-item"><div class="legend-swatch" style="border:1.5px solid #aaa;border-radius:10px;"></div>Rounded rect — Start / End terminal</div>
+        <div class="legend-item"><div class="legend-swatch" style="border:1.5px solid #aaa;border-radius:4px;font-size:8px;color:#aaa;padding-top:5px;">DB</div>Cylinder (top arc) — Database / Data store</div>
+        <div class="legend-item"><div class="legend-swatch" style="border:1.5px solid #aaa;border-radius:4px;font-style:italic;font-size:9px;color:#aaa;">I/O</div>Italic rectangle — Input / Output</div>
+      </div>
+      <div>
+        <div class="legend-section-title">Arrow Types</div>
+        <div class="legend-item"><div style="width:28px;height:2px;background:#aaa;border-radius:1px;"></div>Solid arrow — Direct data/control flow</div>
+        <div class="legend-item"><div style="width:28px;height:2px;background:transparent;border-top:2px dashed #aaa;"></div>Dashed arrow — Cross-agent integration</div>
+        <div class="legend-item"><div style="font-size:14px;">▼</div>Downward — Sequential flow continues</div>
+        <div class="legend-item"><div style="font-size:11px;color:var(--green);">Yes↓</div>Decision branch labels (Yes/No)</div>
+        <div class="legend-section-title" style="margin-top:12px;">Interactions</div>
+        <div class="legend-item"><div style="font-size:11px;">🖱️</div>Click any node → Opens detail modal</div>
+        <div class="legend-item"><div style="font-size:11px;">🖱️</div>Hover any node → Highlights + tooltip</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend-panel">
+    <div class="legend-title">Technology Stack Reference</div>
+    <div class="legend-grid">
+      <div>
+        <div class="legend-section-title">Web Frameworks</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">Werkzeug</span> DispatcherMiddleware — WSGI URL routing</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">Django</span> ORM + DRF for Agents 1 &amp; 3</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">Flask</span> Micro-framework for Agent 2</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">FastAPI</span> ASGI framework for Agent 4</div>
+      </div>
+      <div>
+        <div class="legend-section-title">Algorithms &amp; Libraries</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">OR-Tools</span> Vehicle Routing Problem solver</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">OpenCV</span> Canny edges, HSV, contours</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">geopy</span> Geodesic distance calculation</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">ReportLab</span> PDF generation</div>
+      </div>
+      <div>
+        <div class="legend-section-title">Infrastructure</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">SQLite</span> Per-agent relational storage</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">Redis</span> Celery broker + Channels layer</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">Celery</span> Async + scheduled tasks</div>
+        <div class="legend-item"><span class="tech-pill" style="font-size:9px;">Django Channels</span> WebSocket broadcasts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend-panel">
+    <div class="legend-title">Key Formulas &amp; Algorithms</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:11px;color:var(--dim);">
+      <div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text);margin-bottom:6px;">Route Optimization</div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;background:var(--surface2);padding:10px;border-radius:6px;line-height:1.8;color:var(--cyan);">
+          time_min = (dist_m/1000) / 30km/h × 60<br/>
+          score = dist_eff×0.4 + balance×0.2<br/>
+                + time_eff×0.2 + capacity×0.2<br/>
+          fuel = total_km / fuel_efficiency_kmpl
+        </div>
+      </div>
+      <div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text);margin-bottom:6px;">Waste Classification</div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;background:var(--surface2);padding:10px;border-radius:6px;line-height:1.8;color:var(--cyan);">
+          circularity = 4π×area / perimeter²<br/>
+          score = (colour×w₁) + (texture×w₂)<br/>
+                + (shape×w₃) + filename_bonus<br/>
+          confidence = score_gap / max_score × 100
+        </div>
+      </div>
+      <div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text);margin-bottom:6px;">NWV Calculation</div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;background:var(--surface2);padding:10px;border-radius:6px;line-height:1.8;color:var(--cyan);">
+          revenue = qty × price × qual_m × grade_m<br/>
+          cost = qty × disposal_rate + transport<br/>
+               + processing + municipal_fees<br/>
+          NWV = total_revenue − total_cost
+        </div>
+      </div>
+      <div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text);margin-bottom:6px;">AI Bid Suggestion</div>
+        <div style="font-family:'Space Mono',monospace;font-size:10px;background:var(--surface2);padding:10px;border-radius:6px;line-height:1.8;color:var(--cyan);">
+          urgency = time_remaining / total_duration<br/>
+          base = market_price × quality × qty<br/>
+          optimal = base × (1 + urgency × factor)<br/>
+          snipe = highest_bid × (1 + min_delta)
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// PAGE NAVIGATION
+// ══════════════════════════════════════════════
+function showPage(id, tabEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  const page = document.getElementById('page-' + id);
+  if (page) page.classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ══════════════════════════════════════════════
+// INNER PAGE TABS
+// ══════════════════════════════════════════════
+function switchTab(tabEl, paneId) {
+  const parent = tabEl.closest('.page');
+  parent.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+  parent.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  tabEl.classList.add('active');
+  const pane = document.getElementById(paneId);
+  if (pane) pane.classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+// NODE MODAL
+// ══════════════════════════════════════════════
+function openModal(el) {
+  const d = el.dataset;
+  if (!d.title) return;
+  document.getElementById('mEyebrow').textContent = d.eyebrow || '';
+  document.getElementById('mTitle').textContent = d.title || '';
+  document.getElementById('mBody').textContent = d.body || '';
+
+  const details = document.getElementById('mDetails');
+  details.innerHTML = '';
+
+  const keys = ['d1','d2','d3','d4','d5'];
+  keys.forEach(k => {
+    const key = d[k];
+    const val = d['v' + k.slice(1)];
+    if (key && val) {
+      const row = document.createElement('div');
+      row.className = 'modal-detail-row';
+      row.innerHTML = `<div class="modal-detail-key">${key}</div><div class="modal-detail-val">${val}</div>`;
+      details.appendChild(row);
+    }
+  });
+
+  document.getElementById('modalOverlay').classList.add('open');
+
+  // Pulse the clicked node
+  el.classList.add('highlight-pulse');
+  setTimeout(() => el.classList.remove('highlight-pulse'), 700);
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modalOverlay') || e.target.classList.contains('modal-close') || !e.target) {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modalOverlay').classList.remove('open');
+});
+
+// ══════════════════════════════════════════════
+// TOOLTIP ON HOVER
+// ══════════════════════════════════════════════
+const tooltip = document.getElementById('nodeTooltip');
+let tooltipTimeout;
+
+document.querySelectorAll('.node[data-title]').forEach(node => {
+  node.addEventListener('mouseenter', function(e) {
+    clearTimeout(tooltipTimeout);
+    tooltipTimeout = setTimeout(() => {
+      document.getElementById('ttTitle').textContent = this.dataset.title || '';
+      const body = this.dataset.body || '';
+      document.getElementById('ttBody').textContent = body.length > 120 ? body.substring(0, 120) + '…' : body;
+      tooltip.classList.add('visible');
+      positionTooltip(e);
+    }, 400);
+  });
+  node.addEventListener('mousemove', positionTooltip);
+  node.addEventListener('mouseleave', () => {
+    clearTimeout(tooltipTimeout);
+    tooltip.classList.remove('visible');
+  });
+});
+
+function positionTooltip(e) {
+  const x = e.clientX + 16;
+  const y = e.clientY + 16;
+  const tw = tooltip.offsetWidth;
+  const th = tooltip.offsetHeight;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  tooltip.style.left = (x + tw > vw ? x - tw - 32 : x) + 'px';
+  tooltip.style.top = (y + th > vh ? y - th - 32 : y) + 'px';
+}
+
+// ══════════════════════════════════════════════
+// GLOBAL SEARCH
+// ══════════════════════════════════════════════
+function globalSearchFn(query) {
+  const q = query.toLowerCase().trim();
+  const cards = document.querySelectorAll('.agent-card');
+  if (!q) {
+    cards.forEach(c => c.style.opacity = '1');
+    return;
+  }
+  cards.forEach(card => {
+    const text = card.textContent.toLowerCase();
+    card.style.opacity = text.includes(q) ? '1' : '0.3';
+  });
+}
+
+// ══════════════════════════════════════════════
+// FILTER BY AGENT
+// ══════════════════════════════════════════════
+const agentMap = {
+  route: 'agent-route',
+  audit: 'agent-audit',
+  market: 'agent-market',
+  ledger: 'agent-ledger'
+};
+
+function filterAgent(agent, chipEl) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  chipEl.classList.add('active');
+
+  const cards = document.querySelectorAll('.agent-card');
+  cards.forEach(card => {
+    if (agent === 'all') {
+      card.style.display = '';
+    } else {
+      card.style.display = card.classList.contains(agentMap[agent]) ? '' : 'none';
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// ZOOM TOGGLE
+// ══════════════════════════════════════════════
+let zoomed = false;
+function toggleZoom() {
+  zoomed = !zoomed;
+  document.querySelectorAll('.swimlane-layout').forEach(s => {
+    s.style.zoom = zoomed ? '0.8' : '1';
+  });
+}
+
+// ══════════════════════════════════════════════
+// KEYBOARD NAVIGATION
+// ══════════════════════════════════════════════
+const pages = ['overview','master','route','audit','market','ledger','integration','legend'];
+let currentPage = 0;
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (e.altKey) {
+      currentPage = Math.min(currentPage + 1, pages.length - 1);
+      const tab = document.querySelector(`[data-page="${pages[currentPage]}"]`);
+      showPage(pages[currentPage], tab);
+    }
+  }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    if (e.altKey) {
+      currentPage = Math.max(currentPage - 1, 0);
+      const tab = document.querySelector(`[data-page="${pages[currentPage]}"]`);
+      showPage(pages[currentPage], tab);
+    }
+  }
+});
+
+// ══════════════════════════════════════════════
+// STAGGER ANIMATION ON PAGE CHANGE
+// ══════════════════════════════════════════════
+const origShowPage = showPage;
+</script>
+
+</body>
+</html>
